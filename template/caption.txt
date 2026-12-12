@@ -1,0 +1,7 @@
+Did you know? 🤓
+
+{fact}
+
+🌍 Discover the {title_lower} and many more animals and plants of the {scene_name} in {app_name}, the nature discovery app for curious kids. Link in bio!
+
+{hashtags}

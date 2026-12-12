@@ -1,0 +1,84 @@
+name: Post to Instagram
+
+on:
+  schedule:
+    # Every hour: the bot publishes only when a slot in config.toml is due
+    # (default 15:00 Europe/Rome, daylight saving time handled automatically).
+    - cron: "7 * * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Publish now, ignoring the schedule"
+        type: boolean
+        default: false
+      dry_run:
+        description: "Dry run: render and upload slides, but do not publish"
+        type: boolean
+        default: false
+      fact:
+        description: "Specific fact id (e.g. alps/fox/1), empty = random"
+        type: string
+        default: ""
+
+concurrency:
+  group: instagram-post
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check schedule
+        id: due
+        run: python -m bot due ${{ (inputs.force || inputs.dry_run) && '--force' || '' }}
+
+      - name: Install dependencies
+        if: steps.due.outputs.due == 'true'
+        run: |
+          pip install -r requirements.txt
+          python -m playwright install --with-deps chromium
+
+      - name: Render carousel
+        if: steps.due.outputs.due == 'true'
+        run: python -m bot prepare --slot "${{ steps.due.outputs.slot }}" ${{ inputs.fact && format('--fact "{0}"', inputs.fact) || '' }}
+
+      - name: Upload slides to the media branch
+        id: media
+        if: steps.due.outputs.due == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Single-commit orphan branch, force-pushed every time: history does not grow.
+          mkdir /tmp/media && cp out/*.jpg /tmp/media/ && cd /tmp/media
+          git init -q -b media
+          git -c user.name="kidamame-bot" -c user.email="bot@users.noreply.github.com" add . 
+          git -c user.name="kidamame-bot" -c user.email="bot@users.noreply.github.com" commit -qm "Slides ${{ steps.due.outputs.slot }}"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" media
+          echo "base_url=https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Publish
+        if: steps.due.outputs.due == 'true'
+        env:
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+        run: python -m bot publish --base-url "${{ steps.media.outputs.base_url }}" ${{ inputs.dry_run && '--dry-run' || '' }}
+
+      - name: Save state
+        if: steps.due.outputs.due == 'true' && !inputs.dry_run
+        run: |
+          git config user.name "kidamame-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add state/posted.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Posted $(python -c "import json;print(json.load(open('out/post.json'))['fact_id'])")"
+          git pull --rebase -q
+          git push

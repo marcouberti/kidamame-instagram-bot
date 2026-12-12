@@ -1,0 +1,67 @@
+# Kidamame Instagram bot configuration.
+# The workflow runs every hour and publishes only when a slot below is due,
+# so you can change frequency and times here without touching the workflow.
+
+[schedule]
+timezone = "Europe/Rome"
+# Publishing times (HH:MM, local time). Add more entries for more posts per day.
+times = ["15:00"]
+# Days of the week to publish on: mon, tue, wed, thu, fri, sat, sun.
+days = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+# If GitHub runs late, a slot can still be published up to this many hours after its time.
+max_delay_hours = 4
+
+[content]
+# Language of slides and caption (en, it, fr, de, es, pt).
+language = "en"
+# Only pick facts from these scenes (empty = all): Alps, Amazon, Artic, Australia, Savannah, Sonoran.
+scenes = []
+# Fact ids never to publish, e.g. "artic/greenland_shark/3".
+exclude = []
+# Avoid picking the same animal/plant again within the last N posts.
+avoid_same_item_posts = 20
+# When every fact has been published once, start a new cycle.
+restart_when_exhausted = true
+
+[brand]
+handle = "@kidamame_original"
+app_name = "Kidamame Discovery"
+
+[caption]
+template = "template/caption.txt"
+# Hashtags added to every post (Instagram allows max 30 in total).
+hashtags = ["kidamame", "didyouknow", "funfacts", "naturefacts", "kidslearning", "naturekids", "animalfacts"]
+# Add a hashtag from the fact subject, e.g. "BROWN BEAR" -> #brownbear.
+subject_hashtag = true
+
+[carousel]
+template = "template/carousel.html"
+jpeg_quality = 90
+
+[instagram]
+api_version = "v23.0"
+
+# Scene display names and extra hashtags (keys are the Unity scene folder names).
+[scenes.Alps]
+name = "Dolomites"
+hashtags = ["dolomites", "alps", "mountainlife"]
+
+[scenes.Amazon]
+name = "Amazon Rainforest"
+hashtags = ["amazonrainforest", "rainforest", "jungle"]
+
+[scenes.Artic]
+name = "Arctic"
+hashtags = ["arctic", "polaranimals"]
+
+[scenes.Australia]
+name = "Australian Outback"
+hashtags = ["australia", "outback", "australiananimals"]
+
+[scenes.Savannah]
+name = "African Savanna"
+hashtags = ["savanna", "africa", "safari"]
+
+[scenes.Sonoran]
+name = "Sonoran Desert"
+hashtags = ["sonorandesert", "desert", "desertlife"]

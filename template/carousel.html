@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<!--
+  Kidamame Instagram carousel template (DRAFT).
+
+  Every <section class="slide"> becomes one carousel image (1080x1350, 4:5).
+  Add, remove or reorder sections to change the carousel (Instagram allows 2 to 10).
+
+  Placeholders, replaced by the bot (values are HTML-escaped):
+    {{title}}        fact subject as in the app, e.g. "BROWN BEAR"
+    {{title_case}}   same, in title case, e.g. "Brown Bear"
+    {{fact}}         fact text
+    {{image}}        fact illustration (URL usable in src="")
+    {{scene_name}}   scene display name, e.g. "Dolomites" (see config.toml)
+    {{handle}}       Instagram handle, e.g. "@kidamame_original"
+    {{app_name}}     app name
+    {{facts_count}}  total number of facts available, e.g. "419"
+
+  Paths are relative to this folder (fonts/, assets/).
+  Auto-fit: class "fit" shrinks the font until the text fits the parent's height,
+  class "fit-width" (on an inline-block span) until it fits the parent's width.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: "Luckiest Guy"; src: url("fonts/LuckiestGuy-Regular.ttf"); }
+  @font-face { font-family: "Nunito"; font-weight: 700; src: url("fonts/Nunito-Bold.ttf"); }
+  @font-face { font-family: "Nunito"; font-weight: 800; src: url("fonts/Nunito-ExtraBold.ttf"); }
+  @font-face { font-family: "Nunito"; font-weight: 900; src: url("fonts/Nunito-Black.ttf"); }
+
+  :root {
+    --cream: #fff4df;
+    --green: #1f5e4b;
+    --green-dark: #163f33;
+    --orange: #ff8a3d;
+    --yellow: #ffc84a;
+    --ink: #2b2b2b;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #000; }
+
+  .slide {
+    position: relative;
+    width: 1080px;
+    height: 1350px;
+    overflow: hidden;
+    font-family: "Nunito", sans-serif;
+    color: var(--ink);
+  }
+
+  .pill {
+    display: inline-block;
+    padding: 22px 44px 14px;
+    border-radius: 999px;
+    font-family: "Luckiest Guy", sans-serif;
+    font-size: 56px;
+    letter-spacing: 2px;
+  }
+
+  .handle {
+    position: absolute;
+    left: 0; right: 0; bottom: 48px;
+    text-align: center;
+    font-weight: 800;
+    font-size: 30px;
+    opacity: .7;
+  }
+
+  /* Slide 1: cover */
+  .cover { background: var(--cream); text-align: center; padding-top: 70px; }
+  .cover .pill { background: var(--orange); color: #fff; transform: rotate(-2deg); }
+  .cover .photo {
+    width: 820px; height: 820px;
+    margin: 56px auto 0;
+    border: 18px solid #fff;
+    border-radius: 36px;
+    box-shadow: 0 24px 50px rgba(0, 0, 0, .18);
+    transform: rotate(1.5deg);
+    overflow: hidden;
+    background: #fff;
+  }
+  .cover .photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .cover h1 {
+    margin-top: 54px;
+    font-family: "Luckiest Guy", sans-serif;
+    font-size: 96px;
+    line-height: 1;
+    color: var(--green);
+    padding: 0 60px;
+    white-space: nowrap;
+  }
+  .cover h1 span { display: inline-block; }
+  .cover .scene { margin-top: 14px; font-weight: 800; font-size: 34px; color: var(--orange); }
+  .cover .swipe {
+    position: absolute; right: 56px; bottom: 44px;
+    font-weight: 900; font-size: 32px; color: var(--green);
+  }
+
+  /* Slide 2: the fact */
+  .fact { background: var(--green); color: var(--cream); padding: 90px 80px; display: flex; flex-direction: column; }
+  .fact .head { display: flex; align-items: center; gap: 32px; }
+  .fact .thumb { width: 150px; height: 150px; border-radius: 50%; border: 8px solid var(--cream); object-fit: cover; }
+  .fact .head h2 { font-family: "Luckiest Guy", sans-serif; font-size: 64px; line-height: 1; color: var(--yellow); }
+  .fact .card {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    margin-top: 60px;
+    margin-bottom: 70px;
+    background: var(--cream);
+    color: var(--ink);
+    border-radius: 44px;
+    padding: 80px 70px;
+    display: flex;
+    align-items: center;
+  }
+  .fact .card::before {
+    content: "\201C";
+    position: absolute; top: -40px; left: 50px;
+    font-family: "Luckiest Guy", sans-serif;
+    font-size: 200px; line-height: 1; color: var(--orange);
+  }
+  .fact .text { width: 100%; max-height: 100%; font-weight: 800; font-size: 60px; line-height: 1.32; }
+  .fact .handle { color: var(--cream); }
+
+  /* Slide 3: call to action */
+  .cta { background: var(--yellow); text-align: center; padding: 150px 90px 0; }
+  .cta .icon { width: 300px; height: 300px; border-radius: 68px; box-shadow: 0 20px 40px rgba(0, 0, 0, .2); }
+  .cta h2 {
+    margin-top: 70px;
+    font-family: "Luckiest Guy", sans-serif;
+    font-size: 88px; line-height: 1.05;
+    color: var(--green-dark);
+  }
+  .cta p { margin-top: 36px; font-weight: 800; font-size: 44px; line-height: 1.3; }
+  .cta .pill { margin-top: 70px; background: var(--green); color: #fff; }
+</style>
+</head>
+<body>
+
+<section class="slide cover">
+  <div class="pill">Did you know?</div>
+  <div class="photo"><img src="{{image}}" alt=""></div>
+  <h1><span class="fit-width">{{title}}</span></h1>
+  <div class="scene">{{scene_name}}</div>
+  <div class="swipe">Swipe &rarr;</div>
+</section>
+
+<section class="slide fact">
+  <div class="head">
+    <img class="thumb" src="{{image}}" alt="">
+    <h2>{{title}}</h2>
+  </div>
+  <div class="card"><div class="text fit">{{fact}}</div></div>
+  <div class="handle">{{handle}}</div>
+</section>
+
+<section class="slide cta">
+  <img class="icon" src="assets/app_icon.png" alt="">
+  <h2>{{facts_count}}+ amazing nature facts</h2>
+  <p>Explore animals and plants from around the world in {{app_name}}</p>
+  <div class="pill">Link in bio</div>
+  <div class="handle">{{handle}}</div>
+</section>
+
+<script>
+  // Shrink text until it fits the content box of its parent:
+  // .fit checks the height, .fit-width (an inline-block) checks the width.
+  function contentBox(box) {
+    var s = getComputedStyle(box);
+    return {
+      width: box.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight),
+      height: box.clientHeight - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom)
+    };
+  }
+  function shrink(el, tooBig) {
+    var size = parseFloat(getComputedStyle(el).fontSize);
+    while (tooBig() && size > 20) {
+      size -= 1;
+      el.style.fontSize = size + "px";
+    }
+  }
+  window.fitText = function () {
+    document.querySelectorAll(".fit").forEach(function (el) {
+      shrink(el, function () { return el.scrollHeight > contentBox(el.parentElement).height; });
+    });
+    document.querySelectorAll(".fit-width").forEach(function (el) {
+      shrink(el, function () { return el.offsetWidth > contentBox(el.parentElement).width; });
+    });
+  };
+</script>
+</body>
+</html>

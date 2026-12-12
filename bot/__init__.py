@@ -1,0 +1,1 @@
+"""Kidamame Instagram bot."""
