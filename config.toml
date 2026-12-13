@@ -84,6 +84,30 @@ words_per_second = 3.6    # reading pace: how long each fact stays on screen
 min_fact_seconds = 5.5
 cta_seconds = 3.2
 
+[promo]
+# App teaser reel (python -m bot promo): hook -> pitch over an accelerating montage -> closing card.
+# Texts are English. *word* = highlighted in yellow, | = line break. {facts} = number of facts in the app (e.g. 400).
+# Only claims that are true for the app: no ads, no tracking, offline, low stimulation, real animal sounds.
+hooks = [
+  "Looking for a *calm* app for your kid?",
+  "Screen time that feels *calm*, not loud.",
+  "For kids who ask *why* all day long.",
+  "Swap noisy cartoons for *wild* nature facts.",
+  "Screen time you can *feel good* about.",
+  "No ads. No noise. | Just *nature*.",
+  "Calm screen time, | *zero* ads.",
+  "No ads. No tracking. | Just *curiosity*.",
+  "Long flight with a kid? | It works *offline*.",
+  "Road trip? | Wild facts that work *offline*.",
+  "A *low-stimulation* app for curious kids.",
+  "Real *animal sounds*, | no cartoon noise.",
+]
+pitch_title = "{facts}+ *wild* facts"
+pitch_text = "about animals and plants from all over the world"
+tagline = "Calm nature facts for *curious* kids"
+# Shown as chips on the closing card.
+features = ["No ads", "No tracking", "Works offline", "Real animal sounds"]
+
 [instagram]
 api_version = "v27.0"
 # Only needed if the token reaches more than one Instagram account (Unified Login): the username to publish to.

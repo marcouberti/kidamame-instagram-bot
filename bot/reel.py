@@ -100,24 +100,32 @@ def build_reel_context(post: Post, cfg: dict, values: dict[str, str], rc: dict) 
 
 def make_reel(post: Post, cfg: dict, values: dict[str, str], out_dir: Path,
               music: Optional[Path] = None, rng: Optional[random.Random] = None) -> Path:
+    rc = {**DEFAULTS, **cfg.get("reel", {})}
+    context = build_reel_context(post, cfg, values, rc)
+    # Cover image for Instagram: the cover scene after the title bounce.
+    return capture_video("reel.html", context, context["reel"]["duration"], out_dir,
+                         music or pick_music(rc, rng), rc["music_volume"], cover_at=1.6)
+
+
+def capture_video(template_name: str, context: dict, duration: float, out_dir: Path,
+                  music: Optional[Path], music_volume: float, cover_at: float) -> Path:
+    """Render template/<template_name> frame by frame into out_dir/reel.mp4 (+ cover.jpg at cover_at).
+
+    The page must expose window.seek(t) and window.fitText(); all motion is CSS animations.
+    """
     from playwright.sync_api import sync_playwright
 
-    rc = {**DEFAULTS, **cfg.get("reel", {})}
     out_dir.mkdir(parents=True, exist_ok=True)
-    context = build_reel_context(post, cfg, values, rc)
-    duration = context["reel"]["duration"]
-
-    template_path = ROOT / "template" / "reel.html"
-    render_file = template_path.parent / ".render-reel.html"
+    template_path = ROOT / "template" / template_name
+    render_file = template_path.parent / f".render-{template_path.stem}.html"
     render_file.write_text(render_html(template_path, context), encoding="utf-8")
 
-    music = music or pick_music(rc, rng)
     video = out_dir / "reel.mp4"
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", str(FPS), "-c:v", "mjpeg", "-i", "-"]
     if music:
         fade_out = max(0.0, duration - 1.5)
         cmd += ["-stream_loop", "-1", "-i", str(music),
-                "-af", f"afade=t=in:st=0:d=0.3,afade=t=out:st={fade_out:.2f}:d=1.5,volume={rc['music_volume']}"]
+                "-af", f"afade=t=in:st=0:d=0.3,afade=t=out:st={fade_out:.2f}:d=1.5,volume={music_volume}"]
     else:
         cmd += ["-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo"]
     cmd += ["-map", "0:v", "-map", "1:a", "-t", str(duration), "-r", str(FPS),
@@ -130,18 +138,18 @@ def make_reel(post: Post, cfg: dict, values: dict[str, str], out_dir: Path,
             page = browser.new_page(viewport={"width": 1080, "height": 1920}, device_scale_factor=1)
             page.goto(render_file.resolve().as_uri(), wait_until="load")
             page.evaluate("document.fonts.ready.then(() => true)")
+            page.evaluate("Promise.all([...document.images].map(i => i.decode().catch(() => null)))")
             page.evaluate("window.fitText()")
             ffmpeg = subprocess.Popen(cmd, stdin=subprocess.PIPE)
             try:
-                for i in range(int(duration * FPS)):
+                for i in range(int(round(duration * FPS))):
                     page.evaluate(f"window.seek({i / FPS})")
                     ffmpeg.stdin.write(page.screenshot(type="jpeg", quality=92))
             finally:
                 ffmpeg.stdin.close()
                 if ffmpeg.wait() != 0:
                     raise RuntimeError("ffmpeg failed")
-            # Cover image for Instagram: the cover scene after the title bounce.
-            page.evaluate("window.seek(1.6)")
+            page.evaluate(f"window.seek({cover_at})")
             page.screenshot(path=str(out_dir / "cover.jpg"), type="jpeg", quality=92)
             browser.close()
     finally:

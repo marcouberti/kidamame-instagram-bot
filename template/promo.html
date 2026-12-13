@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+{#-
+  Kidamame promo reel: app teaser for parents, vertical 1080x1920.
+  Hook line -> pitch line, over a montage of illustrations that keeps speeding up -> closing card.
+
+  Captured frame by frame: the bot pauses every animation and seeks it to the frame time,
+  so all motion must be CSS animations (no JavaScript timers). Times are in seconds.
+  A montage image is visible only while its animation runs (fill-mode none): start -> end.
+
+  Variables:
+    promo.images        montage, each with .src .bg ("r, g, b") .start .end
+    promo.montage_end   when the montage stops and the closing card comes in (= promo.cta_at)
+    promo.hook          .words (list of {text, hi, at}, or {br} for a line break) .end
+    promo.pitch         .title (words) .text .text_at .end
+    promo.tagline       words of the closing card's line
+    promo.features      chips on the closing card, each with .text .at
+    promo.pill_at       when "Link in bio" pops in
+    promo.tiles         image URLs for the closing card's background wall
+    promo.cta_at        promo.duration
+    handle, app_name, facts_count
+
+  Instagram safe zone: keep text out of the top ~220px (Reels header) and the bottom ~380px
+  (caption, audio), and away from the right ~160px from y 1100 down (like, comment, share buttons).
+-#}
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: "Baloo 2"; font-weight: 400 800; src: url("fonts/Baloo2-Variable.ttf"); }
+  @font-face { font-family: "Nunito"; font-weight: 800; src: url("fonts/Nunito-ExtraBold.ttf"); }
+  @font-face { font-family: "Nunito"; font-weight: 900; src: url("fonts/Nunito-Black.ttf"); }
+
+  :root { --yellow: #ffc84a; --orange: #ff8a3d; --peach: #ffb27a; --ink: #fff8eb; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; background: #000; }
+  .reel {
+    position: relative; width: 1080px; height: 1920px; overflow: hidden; isolation: isolate;
+    font-family: "Nunito", sans-serif; color: var(--ink);
+  }
+
+  /* Montage: one full-screen frame per illustration, its sampled color behind it. */
+  .frame { position: absolute; inset: 0; opacity: 0; }
+  .frame .art {
+    position: absolute; left: 0; top: 400px; width: 1080px; height: 1400px;
+    -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 20%, #000 82%, transparent 100%);
+    mask-image: linear-gradient(180deg, transparent 0%, #000 20%, #000 82%, transparent 100%);
+  }
+  .frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  @keyframes show { from { opacity: 1; } to { opacity: 1; } }
+  @keyframes drift { from { transform: scale(1.0); } to { transform: scale(1.07); } }
+
+  /* Text lines in the top band: words pop in one by one, the whole line fades out at its end. */
+  .line {
+    position: absolute; left: 70px; right: 70px; top: 250px; text-align: center;
+    text-shadow: 0 6px 28px rgba(0, 0, 0, .45);
+  }
+  .big { font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: 108px; line-height: 1.02; letter-spacing: -1px; text-wrap: balance; }
+  .w { display: inline-block; }
+  .w.hi { color: var(--yellow); }
+  .small { margin-top: 18px; font-weight: 900; font-size: 46px; line-height: 1.25; color: var(--ink); }
+  @keyframes pop {
+    from { opacity: 0; transform: translateY(26px) scale(.8); }
+    60% { opacity: 1; transform: translateY(-4px) scale(1.06); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes out { from { opacity: 1; } to { opacity: 0; transform: translateY(-20px); } }
+  @keyframes rise { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
+
+  /* Flash when the montage stops. */
+  .flash { position: absolute; inset: 0; background: #fff; opacity: 0; z-index: 5; }
+  @keyframes flash { 0% { opacity: 0; } 30% { opacity: .85; } 100% { opacity: 0; } }
+
+  /* Closing card: a tilted wall of illustrations drifting up, the app on top. */
+  .cta { position: absolute; inset: 0; z-index: 4; background: #2a211b; opacity: 0; }
+  @keyframes appear { from { opacity: 0; } to { opacity: 1; } }
+  .wall {
+    position: absolute; left: -260px; top: -300px; width: 1600px;
+    display: grid; grid-template-columns: repeat(6, 1fr); gap: 22px;
+    transform: rotate(-10deg); opacity: .5;
+  }
+  .wall img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 30px; display: block; }
+  @keyframes wall { from { translate: 0 0; } to { translate: 0 -180px; } }
+  .cta .shade {
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse 80% 55% at 50% 46%, rgba(42, 33, 27, .92) 30%, rgba(42, 33, 27, .55) 100%);
+  }
+  .cta-inner {
+    position: absolute; left: 70px; right: 70px; top: 430px; text-align: center;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  .icon {
+    width: 260px; height: 260px; border-radius: 60px;
+    box-shadow: 0 0 0 14px rgba(255, 255, 255, .14), 0 30px 70px rgba(0, 0, 0, .5);
+  }
+  .app { margin-top: 44px; font-weight: 900; font-size: 38px; letter-spacing: 5px; color: var(--peach); text-transform: uppercase; }
+  .cta h2 { text-wrap: balance; margin-top: 18px; font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: 100px; line-height: 1; letter-spacing: -1px; }
+  .chips { margin-top: 44px; display: flex; flex-wrap: wrap; justify-content: center; gap: 18px 16px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 12px;
+    background: rgba(255, 255, 255, .1); border: 2px solid rgba(255, 255, 255, .2);
+    padding: 14px 32px 14px 22px; border-radius: 999px;
+    font-weight: 900; font-size: 42px;
+  }
+  .chip svg { width: 42px; height: 42px; color: var(--yellow); }
+  .pill {
+    margin-top: 56px; display: inline-flex; align-items: center; gap: 20px;
+    background: var(--orange); color: #fff; padding: 22px 76px 18px; border-radius: 999px;
+    font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: 70px; line-height: 1.1;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, .35);
+  }
+  .pill svg { width: 58px; height: 58px; margin-top: -4px; }
+  .site { margin-top: 30px; font-weight: 800; font-size: 38px; color: rgba(255, 248, 235, .7); }
+  .site b { color: var(--ink); }
+  @keyframes bounce {
+    from { opacity: 0; transform: scale(.4); }
+    70% { opacity: 1; transform: scale(1.08); }
+    to { opacity: 1; transform: none; }
+  }
+</style>
+</head>
+<body>
+<div class="reel">
+  {% set p = promo %}
+  {% for img in p.images %}
+  <div class="frame" style="background: rgb({{ img.bg }});
+    animation: show {{ '%.3f' | format(img.end - img.start) }}s linear {{ '%.3f' | format(img.start) }}s;">
+    <div class="art"><img src="{{ img.src }}" alt=""
+      style="animation: drift {{ '%.3f' | format(img.end - img.start) }}s linear {{ '%.3f' | format(img.start) }}s both;"></div>
+  </div>
+  {% endfor %}
+
+  <div class="line" style="animation: out .3s ease {{ p.hook.end }}s both;">
+    <div class="big">
+      {%- for w in p.hook.words %}{% if w.br %}<br>{% else %}<span class="w{{ ' hi' if w.hi }}" style="animation: pop .45s cubic-bezier(.2, 1.4, .4, 1) {{ w.at }}s both;">{{ w.text }}</span> {% endif %}{% endfor -%}
+    </div>
+  </div>
+
+  <div class="line" style="animation: out .25s ease {{ p.pitch.end }}s both;">
+    <div class="big">
+      {%- for w in p.pitch.title %}{% if w.br %}<br>{% else %}<span class="w{{ ' hi' if w.hi }}" style="animation: pop .45s cubic-bezier(.2, 1.4, .4, 1) {{ w.at }}s both;">{{ w.text }}</span> {% endif %}{% endfor -%}
+    </div>
+    <div class="small" style="animation: rise .4s ease {{ p.pitch.text_at }}s both;">{{ p.pitch.text }}</div>
+  </div>
+
+  <div class="flash" style="animation: flash .35s ease-out {{ p.montage_end - 0.05 }}s;"></div>
+
+  <section class="cta" style="animation: appear .12s linear {{ p.cta_at }}s both;">
+    <div class="wall" style="animation: wall {{ p.duration - p.cta_at }}s linear {{ p.cta_at }}s both;">
+      {% for src in p.tiles %}<img src="{{ src }}" alt="">{% endfor %}
+    </div>
+    <div class="shade"></div>
+    <div class="cta-inner">
+      <img class="icon" src="assets/app_icon.png" alt=""
+        style="animation: bounce .6s cubic-bezier(.2, 1.5, .4, 1) {{ p.cta_at + 0.1 }}s both;">
+      <div class="app" style="animation: rise .4s ease {{ p.cta_at + 0.4 }}s both;">{{ app_name }}</div>
+      <h2>
+        {%- for w in p.tagline %}{% if w.br %}<br>{% else %}<span class="w{{ ' hi' if w.hi }}" style="animation: pop .45s cubic-bezier(.2, 1.4, .4, 1) {{ w.at }}s both;">{{ w.text }}</span> {% endif %}{% endfor -%}
+      </h2>
+      {% if p.features %}
+      <div class="chips">
+        {% for f in p.features %}
+        <div class="chip" style="animation: pop .45s cubic-bezier(.2, 1.4, .4, 1) {{ f.at }}s both;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>{{ f.text }}
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+      <div class="pill" style="animation: bounce .55s cubic-bezier(.2, 1.5, .4, 1) {{ p.pill_at }}s both;">
+        Link in bio
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V6M6 11l6-6 6 6"/></svg>
+      </div>
+      <div class="site" style="animation: rise .4s ease {{ p.pill_at + 0.4 }}s both;">or visit <b>{{ handle }}</b></div>
+    </div>
+  </section>
+</div>
+
+<script>
+  window.fitText = function () {};
+  // Pause every animation and show the frame at time t (seconds).
+  window.seek = function (t) {
+    document.getAnimations().forEach(function (a) { a.pause(); a.currentTime = t * 1000; });
+  };
+</script>
+</body>
+</html>

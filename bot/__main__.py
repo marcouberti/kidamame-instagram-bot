@@ -8,6 +8,8 @@ Commands:
   publish --base-url URL [--dry-run]
                                Publish out/ to Instagram and record it in state/posted.json.
   reel [--item ID] [--music F] Prototype: render an animal as a vertical video into out/reel/.
+  promo [--hook TEXT] [--music F] [--seed N]
+                               Render the app teaser reel (hook, montage, closing card) into out/promo/.
   refresh-token                Print a refreshed long-lived token (reads IG_ACCESS_TOKEN).
   check-token                  Check IG_ACCESS_TOKEN: length, prefix and the account it publishes to.
   merge-state FILE             Add to state/posted.json the posts of FILE it does not have yet (by slot).
@@ -184,6 +186,28 @@ def cmd_reel(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_promo(args: argparse.Namespace) -> int:
+    import random
+    from pathlib import Path
+
+    from .promo import make_promo
+
+    cfg, items = core.load_config(), core.load_items()
+    facts_count = sum(len(i["facts"]) for i in items)
+    brand = cfg.get("brand", {})
+    values = {
+        "handle": brand.get("handle", ""),
+        "app_name": brand.get("app_name", ""),
+        "facts_count": str(max(50, facts_count // 50 * 50)),
+    }
+    rng = random.Random(args.seed)
+    music = Path(args.music) if args.music else None
+    video, _ = make_promo(cfg, core.eligible_items(items, cfg), values, core.OUT_DIR / "promo",
+                          music=music, rng=rng, hook=args.hook)
+    print(f"Video: {video}")
+    return 0
+
+
 def cmd_refresh_token(_: argparse.Namespace) -> int:
     token = os.environ.get("IG_ACCESS_TOKEN")
     if not token:
@@ -277,6 +301,12 @@ def main() -> int:
     p.add_argument("--item", help="Item id, e.g. alps/fox (default: random)")
     p.add_argument("--music", help="Audio file (default: random track from [reel] music_dir)")
     p.set_defaults(func=cmd_reel)
+
+    p = sub.add_parser("promo")
+    p.add_argument("--hook", help="Hook line, *word* = highlighted (default: random from [promo] hooks)")
+    p.add_argument("--music", help="Audio file (default: random track from [reel] music_dir)")
+    p.add_argument("--seed", type=int, help="Random seed, to render the same reel again")
+    p.set_defaults(func=cmd_promo)
 
     p = sub.add_parser("refresh-token")
     p.set_defaults(func=cmd_refresh_token)
