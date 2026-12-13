@@ -24,7 +24,9 @@ from datetime import datetime, timezone
 
 from . import core
 from .instagram import Instagram, refresh_token
-from .render import build_caption, build_values, render_carousel
+
+# The rendering modules (Pillow, Jinja2, Playwright) are imported inside the commands that need them:
+# `due` and `refresh-token` run in the workflows before the dependencies are installed.
 
 
 def set_output(**values: str) -> None:
@@ -44,6 +46,8 @@ def cmd_due(args: argparse.Namespace) -> int:
 
 
 def cmd_prepare(args: argparse.Namespace) -> int:
+    from .render import build_caption, build_values, render_carousel
+
     cfg, state, items = core.load_config(), core.load_state(), core.load_items()
     fmt = args.format
     if args.item:
@@ -152,6 +156,7 @@ def cmd_reel(args: argparse.Namespace) -> int:
     from pathlib import Path
 
     from .reel import make_reel
+    from .render import build_values
 
     cfg, state, items = core.load_config(), core.load_state(), core.load_items()
     eligible = core.eligible_items(items, cfg)
