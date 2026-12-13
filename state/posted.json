@@ -49,6 +49,24 @@
       "cycle": 1,
       "published_at": "2026-12-13T10:35:00+00:00",
       "note": "recovered by hand: published, but Save state failed (merge conflict); time approximate"
+    },
+    {
+      "slot": "manual-20261213T103736",
+      "format": "habitat",
+      "item_ids": [
+        "alps/woodkeeper",
+        "alps/squirrel",
+        "alps/spruce"
+      ],
+      "fact_ids": [
+        "alps/woodkeeper/1",
+        "alps/squirrel/1",
+        "alps/spruce/3"
+      ],
+      "cycle": 1,
+      "published_at": "2026-12-13T10:38:47+00:00",
+      "media_id": "18429643936156105",
+      "permalink": "https://www.instagram.com/p/Dg4rsU6oLe_/"
     }
   ]
 }
