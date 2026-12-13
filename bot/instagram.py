@@ -15,9 +15,14 @@ class InstagramError(RuntimeError):
     pass
 
 
+def clean_token(token: str) -> str:
+    """Drop whitespace, newlines and quotes that often come along when pasting a token into a secret."""
+    return "".join(token.split()).strip("'\"")
+
+
 class Instagram:
     def __init__(self, token: str, api_version: str = "v23.0"):
-        self.token = token
+        self.token = clean_token(token)
         self.base = f"{GRAPH}/{api_version}"
 
     def _call(self, method: str, path: str, **params) -> dict:
@@ -90,7 +95,7 @@ class Instagram:
 
 def refresh_token(token: str) -> dict:
     """Refresh a long-lived token (must be at least 24h old). Returns {access_token, expires_in}."""
-    query = urllib.parse.urlencode({"grant_type": "ig_refresh_token", "access_token": token})
+    query = urllib.parse.urlencode({"grant_type": "ig_refresh_token", "access_token": clean_token(token)})
     try:
         with urllib.request.urlopen(f"{GRAPH}/refresh_access_token?{query}", timeout=60) as resp:
             return json.loads(resp.read())
