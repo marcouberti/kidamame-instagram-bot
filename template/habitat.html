@@ -24,7 +24,7 @@
     <div class="kicker">{{ post.facts | length }} WILD FACTS FROM</div>
     <h1><span class="fit-width">{{ post.title }}</span></h1>
     <div class="sub">{{ post.subjects | map(attribute="title_case") | join(" · ") }}</div>
-    <div class="swipe"><span>{{ handle }}</span><span>Swipe to discover &rarr;</span></div>
+    <div class="swipe"><span>{{ handle }}</span><span class="next-btn"></span></div>
   </div>
   <div class="grain"></div>
 </section>

@@ -82,22 +82,30 @@
     padding: 14px 32px; border-radius: 999px;
     font-weight: 900; font-size: 30px; letter-spacing: 1px;
   }
-  .cover .content { position: absolute; left: 68px; right: 68px; bottom: 64px; }
+  .cover .content { position: absolute; left: 68px; right: 68px; bottom: 60px; }
   .kicker {
     display: inline-block; background: var(--orange); color: #fff;
-    padding: 14px 30px 8px; border-radius: 14px;
-    font-family: "Luckiest Guy", sans-serif; font-size: 40px; letter-spacing: 2px;
+    padding: 18px 36px 10px; border-radius: 18px;
+    font-family: "Luckiest Guy", sans-serif; font-size: 54px; letter-spacing: 2px;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, .25);
   }
   .cover h1 {
-    margin-top: 24px; white-space: nowrap;
-    font-family: "Luckiest Guy", sans-serif; font-size: 126px; line-height: .92; color: #fff;
+    margin-top: 30px; white-space: nowrap;
+    font-family: "Luckiest Guy", sans-serif; font-size: 196px; line-height: .9; color: #fff;
+    text-shadow: 0 6px 30px rgba(0, 0, 0, .25);
   }
   .cover h1 span { display: inline-block; }
-  .cover .sub { margin-top: 18px; font-weight: 800; font-size: 40px; color: var(--yellow); }
+  .cover .sub { margin-top: 20px; font-weight: 800; font-size: 46px; color: var(--yellow); }
   .cover .swipe {
-    margin-top: 32px; padding-top: 24px; border-top: 2px solid var(--rule);
-    display: flex; justify-content: space-between;
+    margin-top: 44px; display: flex; justify-content: space-between; align-items: center;
     font-weight: 800; font-size: 30px; color: var(--muted);
+  }
+
+  /* "Next" button: a bold round arrow, bottom right of the cover and of every fact. */
+  .next-btn {
+    width: 104px; height: 104px; border-radius: 50%; flex-shrink: 0;
+    background: var(--yellow) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232b2620' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h13M12 5l7 7-7 7'/%3E%3C/svg%3E") center / 52px no-repeat;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, .3);
   }
 
   /* Facts */
@@ -118,32 +126,39 @@
   .text-wrap { flex: 1; min-height: 0; display: flex; align-items: center; padding: 18px 0; }
   .text { font-weight: 800; font-size: 44px; line-height: 1.35; }
   .fact .footer {
-    padding-top: 24px; border-top: 2px solid var(--rule);
-    display: flex; justify-content: space-between;
+    padding-top: 22px; border-top: 2px solid var(--rule);
+    display: flex; justify-content: space-between; align-items: center;
     font-weight: 800; font-size: 28px; color: var(--muted);
   }
-  .next { color: var(--yellow); }
+  .fact .footer .next-btn { width: 88px; height: 88px; background-size: 44px; }
 
-  /* CTA */
+  /* CTA: the post's cover fading into the background, the app icon on top, then the pitch. */
+  .cta .hero { position: absolute; left: 0; top: 0; width: 100%; height: 640px; }
+  .cta .hero img { width: 100%; height: 100%; object-fit: cover; display: block; filter: saturate(.9) brightness(.8); }
   .cta-inner {
-    position: absolute; inset: 0; padding: 150px 90px 64px; text-align: center;
+    position: absolute; inset: 0; padding: 370px 80px 64px; text-align: center;
     display: flex; flex-direction: column; align-items: center;
   }
   .icon {
-    width: 290px; height: 290px; border-radius: 66px;
-    box-shadow: 0 0 0 14px rgba(255, 200, 74, .22), 0 24px 50px rgba(0, 0, 0, .3);
+    width: 230px; height: 230px; border-radius: 54px; flex-shrink: 0;
+    box-shadow: 0 0 0 12px rgba(255, 255, 255, .14), 0 26px 60px rgba(0, 0, 0, .45);
   }
+  .cta .app { margin-top: 30px; font-weight: 900; font-size: 30px; letter-spacing: 4px; color: var(--peach); text-transform: uppercase; }
   .cta h2 {
-    margin-top: 70px; font-family: "Luckiest Guy", sans-serif;
-    font-size: 86px; line-height: 1.05; color: var(--yellow);
+    margin-top: 18px; font-family: "Luckiest Guy", sans-serif;
+    font-size: 96px; line-height: 1; color: var(--yellow);
   }
-  .cta p { margin-top: 32px; font-weight: 800; font-size: 42px; line-height: 1.32; }
+  .cta p { margin-top: 26px; font-weight: 800; font-size: 40px; line-height: 1.32; }
   .cta .pill {
-    margin-top: 68px; background: var(--orange); color: #fff;
-    padding: 24px 58px 16px; border-radius: 999px;
-    font-family: "Luckiest Guy", sans-serif; font-size: 54px;
+    margin-top: 56px; display: inline-flex; align-items: center; gap: 20px;
+    background: var(--orange); color: #fff;
+    padding: 30px 72px 22px; border-radius: 999px;
+    font-family: "Luckiest Guy", sans-serif; font-size: 64px;
+    box-shadow: 0 16px 36px rgba(0, 0, 0, .3);
   }
-  .cta .handle { margin-top: auto; font-weight: 800; font-size: 30px; color: var(--muted); }
+  .cta .pill svg { width: 52px; height: 52px; margin-top: -8px; }
+  .cta .site { margin-top: 30px; font-weight: 800; font-size: 34px; color: var(--muted); }
+  .cta .site b { color: var(--ink); }
   {% block styles %}{% endblock %}
 </style>
 </head>
@@ -162,7 +177,7 @@
     <div class="text-wrap"><div class="text fit">{{ fact.text }}</div></div>
     <div class="footer">
       <span>{{ handle }}</span>
-      <span class="next">{% if not loop.last %}Swipe for #{{ fact.number + 1 }}{% else %}One more thing{% endif %} &rarr;</span>
+      <span class="next-btn"></span>
     </div>
   </div>
   <div class="grain"></div>
@@ -170,12 +185,19 @@
 {% endfor %}
 
 <section class="slide cta" style="background: rgb({{ post.cover_bg }})">
+  <div class="hero" style="-webkit-mask-image: {{ mask(30, 100) }}; mask-image: {{ mask(30, 100) }};">
+    <img src="{{ post.cover }}" alt="">
+  </div>
   <div class="cta-inner">
     <img class="icon" src="assets/app_icon.png" alt="">
-    <h2>{{ facts_count }}+ amazing nature facts</h2>
-    <p>Explore animals and plants from around the world in {{ app_name }}</p>
-    <div class="pill">Link in bio</div>
-    <div class="handle">{{ handle }}</div>
+    <div class="app">{{ app_name }}</div>
+    <h2>Want more wild facts?</h2>
+    <p>{{ facts_count }}+ facts about animals and plants from all over the world, for curious kids</p>
+    <div class="pill">
+      Link in bio
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+    </div>
+    <div class="site">or visit <b>{{ handle }}</b></div>
   </div>
   <div class="grain"></div>
 </section>
