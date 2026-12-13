@@ -1,0 +1,30 @@
+Copyright (c) 2026 Marco Uberti. All rights reserved.
+
+This repository is public only so that its GitHub Actions workflows can run and
+Instagram can fetch the published images. Being able to see it does not give
+anyone any right to use it.
+
+Everything in this repository, unless listed below as third-party, belongs to
+Marco Uberti (Kidamame). That includes, on every branch:
+  - the source code, workflows and templates;
+  - the illustrations, the app icon and every other image in data/ and template/assets/;
+  - the facts, item names and other texts in data/, and the captions;
+  - the rendered carousel slides and reels.
+
+No license is granted. Without prior written permission you may not copy,
+modify, distribute, publish, sublicense, sell or otherwise use any of it, in
+whole or in part, including to train or fine-tune machine learning models.
+
+Third-party components keep their own licenses. Their copyright and license
+notices are also embedded in the font files themselves:
+  - template/fonts/Nunito-*.ttf: Copyright 2014 The Nunito Project Authors
+    (https://github.com/googlefonts/nunito), SIL Open Font License 1.1
+    (https://openfontlicense.org).
+  - template/fonts/Baloo2-Variable.ttf: Copyright 2019 The Baloo 2 Project
+    Authors (https://github.com/EkType/Baloo2), SIL Open Font License 1.1
+    (https://openfontlicense.org).
+  - template/fonts/LuckiestGuy-Regular.ttf: Copyright (c) 2010 Brian J.
+    Bonislawsky DBA Astigmatic (AOETI), Apache License 2.0
+    (https://www.apache.org/licenses/LICENSE-2.0).
+
+For permissions: www.kidamame.com

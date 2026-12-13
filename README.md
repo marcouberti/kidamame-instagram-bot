@@ -126,3 +126,9 @@ git add data && git commit -m "Update facts" && git push
   i commit giornalieri del bot su `state/posted.json` lo tengono attivo.
 - Meta ritira le versioni dell'API dopo circa 2 anni: se un giorno la pubblicazione fallisce per la versione,
   aggiorna `api_version` in `config.toml`.
+
+## Licenza
+
+Tutti i diritti riservati: vedi [LICENSE](LICENSE). Il repo è pubblico solo perché GitHub Actions
+e Instagram possano leggerlo; codice, illustrazioni, testi dei fatti e slide non si possono riusare
+senza permesso scritto. I font hanno le loro licenze (SIL OFL 1.1 e Apache 2.0), indicate nello stesso file.
