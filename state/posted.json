@@ -83,6 +83,24 @@
       "published_at": "2026-12-13T10:59:39+00:00",
       "media_id": "18086798321348589",
       "permalink": "https://www.instagram.com/p/Dg4uFiamodr/"
+    },
+    {
+      "slot": "manual-20261213T112131",
+      "format": "habitat",
+      "item_ids": [
+        "alps/stone_tower",
+        "alps/marmot",
+        "alps/ibex"
+      ],
+      "fact_ids": [
+        "alps/stone_tower/2",
+        "alps/marmot/1",
+        "alps/ibex/1"
+      ],
+      "cycle": 1,
+      "published_at": "2026-12-13T11:22:29+00:00",
+      "media_id": "17956641348050868",
+      "permalink": "https://www.instagram.com/p/Dg4wtFhlKNi/"
     }
   ]
 }
