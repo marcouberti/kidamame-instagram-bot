@@ -113,16 +113,19 @@ def cmd_publish(args: argparse.Namespace) -> int:
         wait_until_reachable(url)
         print(f"OK {url}")
 
-    if args.dry_run:
-        print("Dry run: nothing published, state unchanged.")
-        return 0
-
     token = os.environ.get("IG_ACCESS_TOKEN")
     if not token:
         print("IG_ACCESS_TOKEN is not set", file=sys.stderr)
         return 1
     cfg = core.load_config()
     client = Instagram(token, cfg.get("instagram", {}).get("api_version", "v23.0"))
+
+    if args.dry_run:
+        me = client.me()  # fails here if the token is missing, expired or lacks permissions
+        print(f"Token OK: @{me.get('username')} (user_id {me.get('user_id')})")
+        print("Dry run: nothing published, state unchanged.")
+        return 0
+
     result = client.publish_images(urls, post["caption"])
     print(f"Published {post['format']} {', '.join(post['item_ids'])}: {result.get('permalink') or result['id']}")
 
