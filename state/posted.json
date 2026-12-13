@@ -36,6 +36,24 @@
       "published_at": "2026-12-13T20:00:13+00:00",
       "media_id": "18179335225460910",
       "permalink": "https://www.instagram.com/p/Dg5r8RtD267/"
+    },
+    {
+      "slot": "manual-20261213T200400",
+      "format": "habitat",
+      "item_ids": [
+        "australia/ghost_gum",
+        "australia/galah",
+        "australia/marsupial_mole"
+      ],
+      "fact_ids": [
+        "australia/ghost_gum/2",
+        "australia/galah/2",
+        "australia/marsupial_mole/1"
+      ],
+      "cycle": 1,
+      "published_at": "2026-12-13T20:05:25+00:00",
+      "media_id": "18137688433664433",
+      "permalink": "https://www.instagram.com/p/Dg5siaBDzyN/"
     }
   ]
 }
