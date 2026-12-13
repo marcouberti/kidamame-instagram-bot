@@ -18,6 +18,24 @@
       "published_at": "2026-12-13T19:49:25+00:00",
       "media_id": "18107032934561511",
       "permalink": "https://www.instagram.com/reel/Dg5qpcmysKj/"
+    },
+    {
+      "slot": "manual-20261213T195855",
+      "format": "habitat",
+      "item_ids": [
+        "artic/sea_ice",
+        "artic/husky",
+        "artic/eriophorum"
+      ],
+      "fact_ids": [
+        "artic/sea_ice/2",
+        "artic/husky/2",
+        "artic/eriophorum/2"
+      ],
+      "cycle": 1,
+      "published_at": "2026-12-13T20:00:13+00:00",
+      "media_id": "18179335225460910",
+      "permalink": "https://www.instagram.com/p/Dg5r8RtD267/"
     }
   ]
 }
