@@ -1,4 +1,21 @@
 {
   "cycle": 1,
-  "posts": []
+  "posts": [
+    {
+      "slot": "manual-20261213T102545",
+      "format": "animal",
+      "item_ids": [
+        "australia/kangaroo_sign"
+      ],
+      "fact_ids": [
+        "australia/kangaroo_sign/1",
+        "australia/kangaroo_sign/2",
+        "australia/kangaroo_sign/3"
+      ],
+      "cycle": 1,
+      "published_at": "2026-12-13T10:26:48+00:00",
+      "media_id": "17882393694567578",
+      "permalink": "https://www.instagram.com/p/Dg4qU1fmqSY/"
+    }
+  ]
 }
