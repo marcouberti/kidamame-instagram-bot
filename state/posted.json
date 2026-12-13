@@ -16,6 +16,24 @@
       "published_at": "2026-12-13T10:26:48+00:00",
       "media_id": "17882393694567578",
       "permalink": "https://www.instagram.com/p/Dg4qU1fmqSY/"
+    },
+    {
+      "slot": "manual-20261213T103031",
+      "format": "mix",
+      "item_ids": [
+        "artic/sea_ice",
+        "savannah/gazelle",
+        "sonoran/bobcat"
+      ],
+      "fact_ids": [
+        "artic/sea_ice/1",
+        "savannah/gazelle/2",
+        "sonoran/bobcat/1"
+      ],
+      "cycle": 1,
+      "published_at": "2026-12-13T10:31:57+00:00",
+      "media_id": "18221169658360333",
+      "permalink": "https://www.instagram.com/p/Dg4q6yCGHDj/"
     }
   ]
 }
