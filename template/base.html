@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+{#-
+  Kidamame Instagram carousel: shared layout ("full-bleed editorial, sampled dark tone").
+
+  Jinja2 base template. Each post format has its own template that extends this one and fills
+  the "cover" block (and optionally "styles"): animal.html, mix.html, habitat.html.
+  Every <section class="slide"> becomes one carousel image (1080x1350, 4:5).
+  Instagram allows 2 to 10 slides: cover + facts + closing slide must stay within that.
+
+  Variables:
+    post.format       "animal", "mix" or "habitat"
+    post.title        animal: subject ("FOX"); habitat: the place ("DOLOMITES"); mix: ""
+    post.title_case   same, e.g. "Fox"
+    post.scene_name   animal/habitat: scene display name, e.g. "Dolomites"; mix: ""
+    post.cover        cover illustration URL (animal/habitat; mix: first item's cover)
+    post.cover_bg     sampled background color of the cover, "r, g, b"
+    post.subjects     distinct animals/plants in the post, each with:
+                        .title  .title_case  .scene_name  .cover (URL)  .bg
+    post.facts        the facts, each with:
+                        .number  1, 2, 3...
+                        .text    fact text
+                        .image   illustration URL
+                        .bg      sampled background color, "r, g, b"
+                        .title / .title_case / .scene_name   of the fact's item
+    handle            e.g. "@kidamame_original"
+    app_name          e.g. "Kidamame Discovery"
+    facts_count       total facts in the app, rounded, e.g. "400"
+
+  Helpers:
+    fade(rgb, start, end)   eased gradient stops from transparent to rgb (start/end in %)
+    fade(rgb, start, end, reverse=True)   same, from rgb to transparent
+    mask(start, end)        eased mask: image visible until start%, transparent at end%
+
+  Auto-fit: class "fit" shrinks the font until the text fits the parent's height,
+  class "fit-width" (inline-block) until it fits the parent's width.
+-#}
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: "Luckiest Guy"; src: url("fonts/LuckiestGuy-Regular.ttf"); }
+  @font-face { font-family: "Nunito"; font-weight: 700; src: url("fonts/Nunito-Bold.ttf"); }
+  @font-face { font-family: "Nunito"; font-weight: 800; src: url("fonts/Nunito-ExtraBold.ttf"); }
+  @font-face { font-family: "Nunito"; font-weight: 900; src: url("fonts/Nunito-Black.ttf"); }
+
+  :root {
+    --ink: #fff8eb;
+    --muted: rgba(255, 248, 235, 0.7);
+    --rule: rgba(255, 255, 255, 0.16);
+    --yellow: #ffc84a;
+    --orange: #ff8a3d;
+    --peach: #ffb27a;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #000; }
+
+  .slide {
+    position: relative;
+    width: 1080px;
+    height: 1350px;
+    overflow: hidden;
+    isolation: isolate;
+    font-family: "Nunito", sans-serif;
+    color: var(--ink);
+  }
+
+  /* Subtle film grain: breaks up gradient banding. */
+  .grain {
+    position: absolute; inset: 0; z-index: 10; pointer-events: none;
+    background: url("assets/grain.svg"); background-size: 256px 256px;
+    opacity: .07; mix-blend-mode: overlay;
+  }
+
+  /* Cover */
+  .cover-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .cover-fade, .cover-top { position: absolute; inset: 0; }
+  .cover-top { opacity: .55; }
+  .top-tag {
+    position: absolute; top: 58px; left: 64px;
+    background: rgba(0, 0, 0, .28); backdrop-filter: blur(10px);
+    padding: 14px 32px; border-radius: 999px;
+    font-weight: 900; font-size: 30px; letter-spacing: 1px;
+  }
+  .cover .content { position: absolute; left: 68px; right: 68px; bottom: 64px; }
+  .kicker {
+    display: inline-block; background: var(--orange); color: #fff;
+    padding: 14px 30px 8px; border-radius: 14px;
+    font-family: "Luckiest Guy", sans-serif; font-size: 40px; letter-spacing: 2px;
+  }
+  .cover h1 {
+    margin-top: 24px; white-space: nowrap;
+    font-family: "Luckiest Guy", sans-serif; font-size: 126px; line-height: .92; color: #fff;
+  }
+  .cover h1 span { display: inline-block; }
+  .cover .sub { margin-top: 18px; font-weight: 800; font-size: 40px; color: var(--yellow); }
+  .cover .swipe {
+    margin-top: 32px; padding-top: 24px; border-top: 2px solid var(--rule);
+    display: flex; justify-content: space-between;
+    font-weight: 800; font-size: 30px; color: var(--muted);
+  }
+
+  /* Facts */
+  .fact .hero { position: absolute; left: 0; top: 0; width: 100%; height: 820px; }
+  .fact .hero img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .pill-num {
+    position: absolute; top: 48px; left: 56px;
+    background: var(--yellow); color: #2b2620;
+    padding: 14px 32px 8px; border-radius: 999px;
+    font-family: "Luckiest Guy", sans-serif; font-size: 38px;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, .2);
+  }
+  .fact .body {
+    position: absolute; left: 0; right: 0; top: 700px; bottom: 0;
+    padding: 0 72px 52px; display: flex; flex-direction: column;
+  }
+  .label { font-weight: 900; font-size: 28px; color: var(--peach); letter-spacing: 2px; text-transform: uppercase; }
+  .text-wrap { flex: 1; min-height: 0; display: flex; align-items: center; padding: 18px 0; }
+  .text { font-weight: 800; font-size: 44px; line-height: 1.35; }
+  .fact .footer {
+    padding-top: 24px; border-top: 2px solid var(--rule);
+    display: flex; justify-content: space-between;
+    font-weight: 800; font-size: 28px; color: var(--muted);
+  }
+  .next { color: var(--yellow); }
+
+  /* CTA */
+  .cta-inner {
+    position: absolute; inset: 0; padding: 150px 90px 64px; text-align: center;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  .icon {
+    width: 290px; height: 290px; border-radius: 66px;
+    box-shadow: 0 0 0 14px rgba(255, 200, 74, .22), 0 24px 50px rgba(0, 0, 0, .3);
+  }
+  .cta h2 {
+    margin-top: 70px; font-family: "Luckiest Guy", sans-serif;
+    font-size: 86px; line-height: 1.05; color: var(--yellow);
+  }
+  .cta p { margin-top: 32px; font-weight: 800; font-size: 42px; line-height: 1.32; }
+  .cta .pill {
+    margin-top: 68px; background: var(--orange); color: #fff;
+    padding: 24px 58px 16px; border-radius: 999px;
+    font-family: "Luckiest Guy", sans-serif; font-size: 54px;
+  }
+  .cta .handle { margin-top: auto; font-weight: 800; font-size: 30px; color: var(--muted); }
+  {% block styles %}{% endblock %}
+</style>
+</head>
+<body>
+
+{% block cover %}{% endblock %}
+
+{% for fact in post.facts %}
+<section class="slide fact" style="background: rgb({{ fact.bg }})">
+  <div class="hero" style="-webkit-mask-image: {{ mask(55, 100) }}; mask-image: {{ mask(55, 100) }};">
+    <img src="{{ fact.image }}" alt="">
+  </div>
+  <div class="pill-num">FACT {{ fact.number }} / {{ post.facts | length }}</div>
+  <div class="body">
+    <div class="label">{{ fact.title }} &bull; {{ fact.scene_name }}</div>
+    <div class="text-wrap"><div class="text fit">{{ fact.text }}</div></div>
+    <div class="footer">
+      <span>{{ handle }}</span>
+      <span class="next">{% if not loop.last %}Swipe for #{{ fact.number + 1 }}{% else %}One more thing{% endif %} &rarr;</span>
+    </div>
+  </div>
+  <div class="grain"></div>
+</section>
+{% endfor %}
+
+<section class="slide cta" style="background: rgb({{ post.cover_bg }})">
+  <div class="cta-inner">
+    <img class="icon" src="assets/app_icon.png" alt="">
+    <h2>{{ facts_count }}+ amazing nature facts</h2>
+    <p>Explore animals and plants from around the world in {{ app_name }}</p>
+    <div class="pill">Link in bio</div>
+    <div class="handle">{{ handle }}</div>
+  </div>
+  <div class="grain"></div>
+</section>
+
+<script>
+  function contentBox(box) {
+    var s = getComputedStyle(box);
+    return {
+      width: box.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight),
+      height: box.clientHeight - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom)
+    };
+  }
+  function shrink(el, tooBig) {
+    var size = parseFloat(getComputedStyle(el).fontSize);
+    while (tooBig() && size > 20) { size -= 1; el.style.fontSize = size + "px"; }
+  }
+  window.fitText = function () {
+    document.querySelectorAll(".fit").forEach(function (el) {
+      shrink(el, function () { return el.scrollHeight > contentBox(el.parentElement).height; });
+    });
+    document.querySelectorAll(".fit-width").forEach(function (el) {
+      shrink(el, function () { return el.offsetWidth > contentBox(el.parentElement).width; });
+    });
+  };
+</script>
+</body>
+</html>

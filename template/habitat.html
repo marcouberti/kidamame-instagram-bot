@@ -1,0 +1,31 @@
+{#- Format "habitat": N animals/plants of one scene, one fact each. Cover: the scene's place. -#}
+{% extends "base.html" %}
+
+{% block styles %}
+  .avatars { display: flex; margin-bottom: 30px; }
+  .avatar {
+    width: 168px; height: 168px; border-radius: 50%; overflow: hidden; flex-shrink: 0;
+    border: 7px solid var(--ink); box-shadow: 0 14px 30px rgba(0, 0, 0, .35);
+  }
+  .avatar + .avatar { margin-left: -26px; }
+  .avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+{% endblock %}
+
+{% block cover %}
+<section class="slide cover" style="background: rgb({{ post.cover_bg }})">
+  <img class="cover-img" src="{{ post.cover }}" alt="">
+  <div class="cover-fade" style="background: linear-gradient(180deg, {{ fade(post.cover_bg, 34, 80) }})"></div>
+  <div class="cover-top" style="background: linear-gradient(180deg, {{ fade(post.cover_bg, 0, 22, reverse=True) }})"></div>
+  <div class="top-tag">📍 {{ post.scene_name }}</div>
+  <div class="content">
+    <div class="avatars">
+      {% for item in post.subjects %}<div class="avatar"><img src="{{ item.cover }}" alt=""></div>{% endfor %}
+    </div>
+    <div class="kicker">{{ post.facts | length }} WILD FACTS FROM</div>
+    <h1><span class="fit-width">{{ post.title }}</span></h1>
+    <div class="sub">{{ post.subjects | map(attribute="title_case") | join(" · ") }}</div>
+    <div class="swipe"><span>{{ handle }}</span><span>Swipe to discover &rarr;</span></div>
+  </div>
+  <div class="grain"></div>
+</section>
+{% endblock %}

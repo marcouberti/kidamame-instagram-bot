@@ -1,0 +1,9 @@
+{n_facts} wild facts from the {scene_name} 🌍 How many did you already know?
+
+{facts}
+
+🔖 Save it for your next nature walk and share it with a curious kid!
+
+🔎 Meet the {names_lower}, plus all their neighbors, in {app_name}: the nature discovery app for curious kids. Link in bio!
+
+{hashtags}

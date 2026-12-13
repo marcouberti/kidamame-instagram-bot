@@ -5,8 +5,9 @@ Reads the ItemData assets (Assets/Data/Scenes/**.asset), resolves the localized
 strings from the Unity Localization string tables and the fact illustrations via
 the .meta GUIDs, then writes:
 
-  data/facts.json          all facts, with texts in every available language
-  data/images/<scene>/...  fact illustrations, converted to JPEG (max 1080px)
+  data/items.json          all animals/plants/places with title, cover image and facts,
+                           texts in every available language
+  data/images/<scene>/...  cover and fact illustrations, converted to JPEG (max 1080px)
 
 Usage:
   python tools/export_facts.py --unity ../kidamame-discovery-unity
@@ -108,6 +109,7 @@ def parse_item(path: Path) -> dict:
     return {
         "collection": title["m_TableReference"]["m_TableCollectionName"],
         "title_key": title["m_TableEntryReference"]["m_Key"],
+        "preview_guid": (data.get("previewImage") or {}).get("guid"),
         "facts": facts,
     }
 
@@ -140,16 +142,29 @@ def main() -> int:
     tables = load_tables(assets / "Localization")
 
     out_dir: Path = args.out
-    images_dir = out_dir / "images"
-    facts_out = []
+    items_out = []
     warnings = []
+
+    def copy_image(src: Path, rel: Path) -> str:
+        dst = out_dir / rel
+        if not dst.exists() or dst.stat().st_mtime < src.stat().st_mtime:
+            export_image(src, dst)
+        return f"data/{rel.as_posix()}"
 
     for item_path in sorted(scenes_dir.rglob("*.asset")):
         scene = item_path.parent.name
         item_id = item_path.stem
+        full_id = f"{scene.lower()}/{item_id}"
         item = parse_item(item_path)
         langs = tables.get(item["collection"], {})
         title = {lang: t[item["title_key"]] for lang, t in langs.items() if item["title_key"] in t}
+
+        cover_src = guid_index.get(item["preview_guid"] or "")
+        if not cover_src or not cover_src.exists():
+            warnings.append(f"{full_id}: preview image not found, skipped")
+            continue
+        cover = copy_image(cover_src, Path("images") / scene.lower() / f"{item_id}_cover.jpg")
+        facts_out = []
 
         for index, fact in enumerate(item["facts"], start=1):
             fact_id = f"{scene.lower()}/{item_id}/{index}"
@@ -162,27 +177,25 @@ def main() -> int:
             if not text:
                 warnings.append(f"{fact_id}: no localized text for key {fact['key']}")
                 continue
-            rel_image = Path("images") / scene.lower() / f"{item_id}_{index}.jpg"
-            dst = out_dir / rel_image
-            if not dst.exists() or dst.stat().st_mtime < src.stat().st_mtime:
-                export_image(src, dst)
-            facts_out.append(
-                {
-                    "id": fact_id,
-                    "scene": scene,
-                    "item": item_id,
-                    "index": index,
-                    "title": title,
-                    "text": text,
-                    "image": f"data/{rel_image.as_posix()}",
-                }
-            )
+            image = copy_image(src, Path("images") / scene.lower() / f"{item_id}_{index}.jpg")
+            facts_out.append({"id": fact_id, "index": index, "text": text, "image": image})
+
+        if not facts_out:
+            warnings.append(f"{full_id}: no facts, skipped")
+            continue
+        items_out.append(
+            {"id": full_id, "scene": scene, "item": item_id, "title": title, "cover": cover, "facts": facts_out}
+        )
 
     out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "facts.json").write_text(
-        json.dumps(facts_out, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    (out_dir / "items.json").write_text(
+        json.dumps(items_out, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
-    print(f"Exported {len(facts_out)} facts to {out_dir / 'facts.json'}")
+    old = out_dir / "facts.json"
+    if old.exists():
+        old.unlink()
+    n_facts = sum(len(i["facts"]) for i in items_out)
+    print(f"Exported {len(items_out)} items ({n_facts} facts) to {out_dir / 'items.json'}")
     for warning in warnings:
         print(f"WARNING {warning}", file=sys.stderr)
     return 0

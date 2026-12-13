@@ -1,0 +1,18 @@
+{#- Format "animal": one animal/plant, its cover and N of its facts. -#}
+{% extends "base.html" %}
+
+{% block cover %}
+<section class="slide cover" style="background: rgb({{ post.cover_bg }})">
+  <img class="cover-img" src="{{ post.cover }}" alt="">
+  <div class="cover-fade" style="background: linear-gradient(180deg, {{ fade(post.cover_bg, 38, 86) }})"></div>
+  <div class="cover-top" style="background: linear-gradient(180deg, {{ fade(post.cover_bg, 0, 22, reverse=True) }})"></div>
+  <div class="top-tag">📍 {{ post.scene_name }}</div>
+  <div class="content">
+    <div class="kicker">{{ post.facts | length }} WILD FACTS</div>
+    <h1><span class="fit-width">{{ post.title }}</span></h1>
+    <div class="sub">How many did you already know?</div>
+    <div class="swipe"><span>{{ handle }}</span><span>Swipe to discover &rarr;</span></div>
+  </div>
+  <div class="grain"></div>
+</section>
+{% endblock %}

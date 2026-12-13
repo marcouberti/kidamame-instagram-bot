@@ -5,9 +5,9 @@
 [schedule]
 timezone = "Europe/Rome"
 # Publishing times (HH:MM, local time). Add more entries for more posts per day.
-times = ["15:00"]
+times = ["19:00"]
 # Days of the week to publish on: mon, tue, wed, thu, fri, sat, sun.
-days = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+days = ["mon", "wed", "fri", "sun"]
 # If GitHub runs late, a slot can still be published up to this many hours after its time.
 max_delay_hours = 4
 
@@ -16,52 +16,106 @@ max_delay_hours = 4
 language = "en"
 # Only pick facts from these scenes (empty = all): Alps, Amazon, Artic, Australia, Savannah, Sonoran.
 scenes = []
-# Fact ids never to publish, e.g. "artic/greenland_shark/3".
+# One post = one animal/plant: cover + this many of its facts + closing slide (1 to 8).
+facts_per_post = 3
+# Ids never to publish: a whole item ("artic/orca") or a single fact ("artic/greenland_shark/3").
 exclude = []
-# Avoid picking the same animal/plant again within the last N posts.
-avoid_same_item_posts = 20
-# When every fact has been published once, start a new cycle.
+# Avoid picking an item from the same scene as the last N posts.
+avoid_same_scene_posts = 1
+# "mix" and "habitat" posts skip animals/plants that appeared in the last N posts.
+avoid_recent_items = 15
+# No fact is repeated until every fact has been published once (about 140 posts with 3 facts each);
+# then a new round starts. With false, the bot stops instead.
 restart_when_exhausted = true
+
+# Post formats. Each post picks one at random, with these weights (0 = never).
+#   animal   one animal/plant: cover + facts_per_post of its facts
+#   mix      facts_per_post animals/plants from different scenes, one fact each
+#   habitat  facts_per_post animals/plants from one scene, one fact each
+# Optional per format: template = "template/<format>.html", caption = "template/captions/<format>.txt".
+[formats.animal]
+weight = 2
+
+[formats.mix]
+weight = 1
+
+[formats.habitat]
+weight = 1
 
 [brand]
 handle = "@kidamame_original"
 app_name = "Kidamame Discovery"
 
 [caption]
-template = "template/caption.txt"
-# Hashtags added to every post (Instagram allows max 30 in total).
-hashtags = ["kidamame", "didyouknow", "funfacts", "naturefacts", "kidslearning", "naturekids", "animalfacts"]
-# Add a hashtag from the fact subject, e.g. "BROWN BEAR" -> #brownbear.
+# Instagram allows at most 5 hashtags per post (since December 2025).
+max_hashtags = 5
+# Hashtags are added in this order until max_hashtags is reached:
+#   1. these, on every post
+hashtags = ["kidamame"]
+#   2. one per subject of the post, e.g. "BROWN BEAR" -> #brownbear
 subject_hashtag = true
+#   3. the first hashtag of each scene in the post ([scenes.*] below), only if they all fit
+#   4. these, in order, to fill the remaining places
+extra_hashtags = ["animalfacts", "naturekids", "didyouknow", "funfacts", "kidslearning"]
 
 [carousel]
-template = "template/carousel.html"
-jpeg_quality = 90
+jpeg_quality = 95
+
+# Slide background: a dark tone sampled from the bottom edge of each illustration.
+[colors]
+lightness = 0.15        # 0 to 1: low = darker background (white text needs it dark)
+max_saturation = 0.42   # cap so the color stays deep and never neon
+min_saturation = 0.12   # below this the bottom edge counts as gray/white: use the whole image's hue
+fallback = "#3a2a1f"    # warm brown, used when the whole illustration is gray/white
+
+# Fixed background for a specific slide, if the automatic one does not convince you.
+# Key: item id for the cover ("alps/fox"), fact id for a fact slide ("alps/fox/1").
+[colors.overrides]
+# "alps/fox/1" = "#3a2a1f"
+
+# Reels (prototype): an animated carousel of one animal, vertical video.
+[reel]
+# Background music: a random track from this folder (mp3, m4a, wav...). Empty folder = silent video.
+music_dir = "data/music"
+music_volume = 0.8
+# Timing, in seconds.
+cover_seconds = 2.8       # cover on screen before the first fact slides in
+words_per_second = 3.6    # reading pace: how long each fact stays on screen
+min_fact_seconds = 5.5
+cta_seconds = 3.2
 
 [instagram]
 api_version = "v23.0"
 
-# Scene display names and extra hashtags (keys are the Unity scene folder names).
+# Per scene: display name, hashtags (only the first is used while max_hashtags = 5) and "place":
+# the item whose illustration shows the whole scene (cover of "habitat" posts, never one of their
+# facts). Keys: Unity scene folder names.
 [scenes.Alps]
+place = "alps/alps"
 name = "Dolomites"
 hashtags = ["dolomites", "alps", "mountainlife"]
 
 [scenes.Amazon]
+place = "amazon/rainforest"
 name = "Amazon Rainforest"
 hashtags = ["amazonrainforest", "rainforest", "jungle"]
 
 [scenes.Artic]
+place = "artic/arctic_region"
 name = "Arctic"
 hashtags = ["arctic", "polaranimals"]
 
 [scenes.Australia]
+place = "australia/outback"
 name = "Australian Outback"
 hashtags = ["australia", "outback", "australiananimals"]
 
 [scenes.Savannah]
+place = "savannah/savannah"
 name = "African Savanna"
 hashtags = ["savanna", "africa", "safari"]
 
 [scenes.Sonoran]
+place = "sonoran/sonoran_desert"
 name = "Sonoran Desert"
 hashtags = ["sonorandesert", "desert", "desertlife"]

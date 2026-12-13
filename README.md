@@ -1,14 +1,15 @@
 # Kidamame Instagram bot
 
-Pubblica automaticamente su Instagram (@kidamame_original) un carosello con un fatto
-curioso preso a caso dall'app Kidamame Discovery. Gira gratis su GitHub Actions.
+Pubblica automaticamente su Instagram (@kidamame_original) un carosello al giorno con 3 fatti curiosi
+dell'app Kidamame Discovery: copertina, 3 slide con i fatti e slide finale con l'app. Gira gratis su GitHub Actions.
 
 ```
 config.toml                  orari, lingua, hashtag, nomi delle scene
-template/carousel.html       template delle slide (una <section class="slide"> = una immagine)
-template/caption.txt         template della caption
-data/facts.json              fatti esportati dal progetto Unity (419)
-data/images/                 illustrazioni dei fatti
+template/base.html           layout comune delle slide (Jinja2, una <section class="slide"> = una immagine)
+template/<formato>.html      copertina di ogni formato: animal.html, mix.html, habitat.html
+template/captions/           template della caption per formato
+data/items.json              animali/piante/luoghi esportati dal progetto Unity, con i loro fatti
+data/images/                 copertine e illustrazioni dei fatti
 state/posted.json            storico dei post pubblicati (evita ripetizioni)
 bot/                         codice del bot
 tools/export_facts.py        export dei fatti dal progetto Unity
@@ -18,10 +19,19 @@ tools/export_facts.py        export dei fatti dal progetto Unity
 ## Come funziona
 
 1. Il workflow `Post to Instagram` parte ogni ora e controlla in `config.toml` se c'è
-   un orario da pubblicare (default: ogni giorno alle 15:00 ora italiana, ora legale inclusa).
-2. Sceglie un fatto a caso tra quelli non ancora pubblicati, evitando lo stesso animale o pianta
-   dei post recenti. Quando li ha pubblicati tutti, ricomincia da capo.
+   un orario da pubblicare (default: lunedì, mercoledì, venerdì e domenica alle 19:00 ora italiana, ora legale inclusa).
+2. Sceglie a caso il formato del post, con i pesi di `[formats]` in `config.toml`:
+   - **animal**: un animale/pianta con 3 dei suoi fatti.
+   - **mix**: 3 animali/piante da 3 habitat diversi, un fatto ciascuno ("around the world").
+   - **habitat**: 3 animali/piante dello stesso habitat, un fatto ciascuno, con l'illustrazione del luogo
+     in copertina (`place` in `[scenes.*]`).
+
+   Nessun fatto si ripete finché non sono usciti tutti (circa 140 post), poi ricomincia un nuovo giro.
+   I post animal prendono animali con tutti i fatti ancora nuovi; mix e habitat finiscono prima gli
+   animali già usati in parte. Evita anche la scena del post precedente e, per mix e habitat, gli
+   animali usciti negli ultimi post.
 3. Genera le slide (JPEG 1080x1350) dal template HTML con Chromium e la caption dal template testuale.
+   Lo sfondo di ogni slide è un tono scuro preso dal bordo basso della sua illustrazione (vedi `[colors]`).
 4. Carica le slide sul branch `media` del repo (un solo commit, sovrascritto ogni volta, così il repo
    non cresce) e ottiene gli URL pubblici `raw.githubusercontent.com`.
 5. Pubblica il carosello con l'API ufficiale di Instagram e salva il post in `state/posted.json`.
@@ -62,11 +72,13 @@ non serve la revisione dell'app (App Review).
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt pillow pyyaml
+pip install -r requirements.txt pyyaml
 python -m playwright install chromium
 
-python -m bot prepare                    # anteprima di un fatto a caso in out/
-python -m bot prepare --fact alps/fox/1  # anteprima di un fatto specifico
+python -m bot prepare                    # anteprima di un post a caso in out/
+python -m bot prepare --format mix       # anteprima di un formato specifico (animal, mix, habitat)
+python -m bot prepare --item alps/fox    # formato animal con un animale specifico
+python -m bot prepare --scene Artic      # formato habitat con una scena specifica
 ```
 
 L'anteprima non modifica lo stato e non pubblica nulla.
@@ -84,13 +96,19 @@ git add data && git commit -m "Update facts" && git push
 
 - **Frequenza e orari**: `[schedule]` in `config.toml` (`times = ["09:00", "18:00"]` per due post al giorno,
   `days` per i giorni della settimana).
-- **Grafica**: `template/carousel.html`. Segnaposto disponibili e istruzioni sono in testa al file.
-- **Testo e hashtag**: `template/caption.txt` e `[caption]` / `[scenes.*]` in `config.toml`.
+- **Formati**: `[formats.*]` in `config.toml`. `weight` decide quanto spesso esce ciascuno (0 = mai).
+- **Grafica**: `template/base.html` per le slide comuni, `template/<formato>.html` per le copertine.
+  Variabili disponibili e istruzioni sono in testa a `base.html`.
+- **Testo e hashtag**: `template/captions/<formato>.txt` e `[caption]` / `[scenes.*]` in `config.toml`.
 - **Lingua**: `language` in `config.toml` (en, it, fr, de, es, pt).
+- **Numero di fatti per post**: `facts_per_post` in `[content]`.
+- **Colore di sfondo**: `[colors]` in `config.toml` (luminosità, saturazione, colore di riserva per le
+  illustrazioni grigie/bianche). Per fissare a mano il colore di una slide usa `[colors.overrides]`,
+  con l'id dell'animale per la copertina (`"alps/fox"`) o del fatto per una slide fatto (`"alps/fox/1"`).
 
 ## Note
 
-- Il cron di GitHub può partire con qualche minuto di ritardo: il post esce tra le 15:00 e le 15:30 circa.
+- Il cron di GitHub può partire con qualche minuto di ritardo: il post esce tra le 19:00 e le 19:30 circa.
   Se un'esecuzione salta, quella dell'ora dopo recupera (fino a `max_delay_hours`).
 - I workflow schedulati vengono disattivati da GitHub dopo 60 giorni senza attività nel repo:
   i commit giornalieri del bot su `state/posted.json` lo tengono attivo.

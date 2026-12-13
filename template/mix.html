@@ -1,0 +1,29 @@
+{#- Format "mix": N animals/plants from different scenes, one fact each.
+    Cover: mosaic, the first one as a wide tile on top and the others below. -#}
+{% extends "base.html" %}
+
+{% block styles %}
+  /* Scene names on one line: the font shrinks if needed. */
+  .cover .sub span { display: inline-block; white-space: nowrap; }
+  .mosaic { position: absolute; left: 40px; right: 40px; top: 40px; height: 800px;
+    display: grid; grid-template-columns: repeat({{ [post.subjects | length - 1, 1] | max }}, 1fr);
+    grid-template-rows: {{ '1.2fr 1fr' if post.subjects | length > 1 else '1fr' }}; gap: 16px; }
+  .tile { border-radius: 30px; overflow: hidden; box-shadow: 0 18px 40px rgba(0, 0, 0, .35); }
+  .tile:first-child { grid-column: 1 / -1; }
+  .tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+{% endblock %}
+
+{% block cover %}
+<section class="slide cover" style="background: rgb({{ post.cover_bg }})">
+  <div class="mosaic">
+    {% for item in post.subjects %}<div class="tile"><img src="{{ item.cover }}" alt=""></div>{% endfor %}
+  </div>
+  <div class="content">
+    <div class="kicker">{{ post.facts | length }} WILD FACTS</div>
+    <h1><span class="fit-width">AROUND THE WORLD</span></h1>
+    <div class="sub"><span class="fit-width">{{ post.subjects | map(attribute="scene_name") | join(" · ") }}</span></div>
+    <div class="swipe"><span>{{ handle }}</span><span>Swipe to discover &rarr;</span></div>
+  </div>
+  <div class="grain"></div>
+</section>
+{% endblock %}

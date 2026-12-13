@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+{#-
+  Kidamame Instagram reel: an animated carousel of one animal/plant, vertical 1080x1920.
+  Scenes: cover -> one scene per fact -> closing card. Each scene slides in from the right,
+  like swiping a carousel. The first frame already shows the full cover (no empty start).
+
+  The video is captured frame by frame: the bot pauses every animation and seeks it to the frame time,
+  so all motion must be CSS animations (no JavaScript timers). Times are in seconds.
+
+  Variables:
+    reel.title        subject, e.g. "FOX"
+    reel.scene_name   e.g. "Dolomites"
+    reel.cover        cover illustration URL
+    reel.cover_bg     sampled background color of the cover, "r, g, b"
+    reel.cover_end    when the cover starts leaving
+    reel.facts        list of scenes, each with:
+                        .number  .text  .image  .bg
+                        .start   when it starts entering
+                        .end     when it starts leaving (the next scene enters)
+                        .words   list of {text, at}: each word and when it lights up
+    reel.cta_at       when the closing card starts entering
+    reel.duration     total length
+    reel.slide        length of a scene transition
+    handle, app_name, facts_count
+
+  Instagram safe zone: keep text out of the top ~220px (Reels header) and the bottom ~380px
+  (caption, audio), and away from the right ~160px from y 1100 down (like, comment, share buttons).
+-#}
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: "Luckiest Guy"; src: url("fonts/LuckiestGuy-Regular.ttf"); }
+  @font-face { font-family: "Nunito"; font-weight: 800; src: url("fonts/Nunito-ExtraBold.ttf"); }
+  @font-face { font-family: "Nunito"; font-weight: 900; src: url("fonts/Nunito-Black.ttf"); }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; background: #000; }
+
+  .reel {
+    position: relative; width: 1080px; height: 1920px; overflow: hidden; isolation: isolate;
+    font-family: "Nunito", sans-serif; color: #fff8eb;
+  }
+
+  /* Scenes: stacked full screen; enter from the right, leave to the left (carousel swipe). */
+  .scene { position: absolute; inset: 0; overflow: hidden; will-change: transform; }
+  @keyframes enter { from { transform: translateX(100%); } to { transform: translateX(0); } }
+  @keyframes leave { from { transform: translateX(0); } to { transform: translateX(-100%); } }
+
+  /* Illustration with a slow zoom (Ken Burns) while its scene is on screen. */
+  .hero {
+    position: absolute; left: 0; top: 0; width: 1080px; height: 1340px;
+    -webkit-mask-image: {{ mask(62, 100) }}; mask-image: {{ mask(62, 100) }};
+  }
+  .hero img { width: 100%; height: 100%; object-fit: cover; display: block; transform-origin: 50% 40%; }
+  @keyframes kenburns { from { transform: scale(1.02); } to { transform: scale(1.16); } }
+  .scrim { position: absolute; left: 0; right: 0; top: 860px; bottom: 0; }
+
+  /* Bottom text block, anchored to the bottom of the safe zone. */
+  .block {
+    position: absolute; left: 76px; right: 160px; top: 1010px; height: 550px;
+    display: flex; flex-direction: column; justify-content: flex-end;
+  }
+
+  /* Cover */
+  .kicker {
+    align-self: flex-start; background: #ff8a3d; color: #fff;
+    padding: 18px 36px 10px; border-radius: 16px;
+    font-family: "Luckiest Guy", sans-serif; font-size: 52px; letter-spacing: 2px;
+  }
+  .cover h1 {
+    margin-top: 22px; font-family: "Luckiest Guy", sans-serif; font-size: 170px; line-height: .92;
+    color: #fff; white-space: nowrap; transform-origin: 0 80%;
+  }
+  .cover h1 span { display: inline-block; }
+  .cover .sub { margin-top: 20px; font-weight: 900; font-size: 50px; color: #ffc84a; }
+  /* Already visible on the first frame; the title gives a small bounce to catch the eye. */
+  @keyframes bounce {
+    0%, 100% { transform: scale(1); }
+    40% { transform: scale(1.07) rotate(-1.5deg); }
+    70% { transform: scale(.98); }
+  }
+
+  /* Facts */
+  .pill-num {
+    position: absolute; top: 240px; left: 64px;
+    background: #ffc84a; color: #2b2620; border: 6px solid #2b2620;
+    padding: 16px 38px 8px; border-radius: 999px;
+    font-family: "Luckiest Guy", sans-serif; font-size: 50px;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, .25);
+  }
+  .label { font-weight: 900; font-size: 32px; color: #ffb27a; letter-spacing: 3px; text-transform: uppercase; }
+  .text-wrap { flex: 1; min-height: 0; display: flex; align-items: flex-end; padding-top: 16px; }
+  .text { font-weight: 900; font-size: 60px; line-height: 1.28; text-shadow: 0 4px 18px rgba(0, 0, 0, .35); }
+  /* Words are readable from the start and light up at reading pace, to guide the eye. */
+  .w { opacity: .38; }
+  @keyframes word {
+    from { opacity: .38; color: #ffc84a; }
+    35%  { opacity: 1; color: #ffc84a; }
+    to   { opacity: 1; color: #fff8eb; }
+  }
+
+  /* Closing card */
+  .cta-inner {
+    position: absolute; inset: 0; text-align: center;
+    display: flex; flex-direction: column; align-items: center; padding: 330px 90px 0;
+  }
+  .cta .icon {
+    width: 330px; height: 330px; border-radius: 76px;
+    box-shadow: 0 0 0 16px rgba(255, 200, 74, .22), 0 30px 60px rgba(0, 0, 0, .35);
+  }
+  .cta h2 {
+    margin-top: 80px; font-family: "Luckiest Guy", sans-serif; font-size: 100px; line-height: 1.02; color: #ffc84a;
+  }
+  .cta p { margin-top: 36px; font-weight: 800; font-size: 50px; line-height: 1.3; }
+  .cta .link {
+    margin-top: 70px; background: #ff8a3d; color: #fff; padding: 28px 66px 18px; border-radius: 999px;
+    font-family: "Luckiest Guy", sans-serif; font-size: 62px;
+  }
+  @keyframes pop { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: scale(1); } }
+
+  .grain {
+    position: absolute; inset: 0; z-index: 10; pointer-events: none;
+    background: url("assets/grain.svg"); background-size: 256px 256px; opacity: .05; mix-blend-mode: overlay;
+  }
+</style>
+</head>
+<body>
+{%- set s = reel.slide -%}
+<div class="reel" style="background: rgb({{ reel.cover_bg }})">
+
+  {#- Cover: on screen from frame 0. -#}
+  <section class="scene cover" style="background: rgb({{ reel.cover_bg }});
+    animation: leave {{ s }}s cubic-bezier(.6, 0, .3, 1) {{ reel.cover_end }}s forwards;">
+    <div class="hero"><img src="{{ reel.cover }}" alt=""
+      style="animation: kenburns {{ reel.cover_end + s }}s linear 0s both;"></div>
+    <div class="scrim" style="background: linear-gradient(180deg, {{ fade(reel.cover_bg, 0, 24) }})"></div>
+    <div class="block">
+      <div class="kicker">{{ reel.facts | length }} WILD FACTS</div>
+      <h1 style="animation: bounce .9s ease-in-out .5s both;"><span class="fit-width">{{ reel.title }}</span></h1>
+      <div class="sub">How many did you already know?</div>
+    </div>
+  </section>
+
+  {% for fact in reel.facts %}
+  <section class="scene fact" style="background: rgb({{ fact.bg }});
+    animation: enter {{ s }}s cubic-bezier(.6, 0, .3, 1) {{ fact.start }}s both,
+               leave {{ s }}s cubic-bezier(.6, 0, .3, 1) {{ fact.end }}s forwards;">
+    <div class="hero"><img src="{{ fact.image }}" alt=""
+      style="animation: kenburns {{ fact.end - fact.start + s }}s linear {{ fact.start }}s both;"></div>
+    <div class="scrim" style="background: linear-gradient(180deg, {{ fade(fact.bg, 0, 24) }})"></div>
+    <div class="pill-num">FACT {{ fact.number }} / {{ reel.facts | length }}</div>
+    <div class="block">
+      <div class="label">{{ reel.title }} &bull; {{ reel.scene_name }}</div>
+      <div class="text-wrap"><div class="text fit">
+        {%- for w in fact.words %}<span class="w" style="animation: word .3s ease {{ '%.2f' | format(w.at) }}s both;">{{ w.text }}</span> {% endfor -%}
+      </div></div>
+    </div>
+  </section>
+  {% endfor %}
+
+  <section class="scene cta" style="background: rgb({{ reel.cover_bg }});
+    animation: enter {{ s }}s cubic-bezier(.6, 0, .3, 1) {{ reel.cta_at }}s both;">
+    <div class="cta-inner">
+      <img class="icon" src="assets/app_icon.png" alt=""
+        style="animation: pop .6s cubic-bezier(.2, 1.6, .4, 1) {{ reel.cta_at + s }}s both;">
+      <h2>{{ facts_count }}+ amazing nature facts</h2>
+      <p>Explore animals and plants from around the world in {{ app_name }}</p>
+      <div class="link" style="animation: pop .55s cubic-bezier(.2, 1.6, .4, 1) {{ reel.cta_at + s + 0.4 }}s both;">Link in bio</div>
+    </div>
+  </section>
+
+  <div class="grain"></div>
+</div>
+
+<script>
+  function contentBox(box) {
+    var s = getComputedStyle(box);
+    return {
+      width: box.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight),
+      height: box.clientHeight - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom)
+    };
+  }
+  function shrink(el, tooBig) {
+    var size = parseFloat(getComputedStyle(el).fontSize);
+    while (tooBig() && size > 20) { size -= 1; el.style.fontSize = size + "px"; }
+  }
+  window.fitText = function () {
+    document.querySelectorAll(".fit").forEach(function (el) {
+      shrink(el, function () { return el.scrollHeight > contentBox(el.parentElement).height; });
+    });
+    document.querySelectorAll(".fit-width").forEach(function (el) {
+      shrink(el, function () { return el.offsetWidth > contentBox(el.parentElement).width; });
+    });
+  };
+  // Pause every animation and show the frame at time t (seconds).
+  window.seek = function (t) {
+    document.getAnimations().forEach(function (a) { a.pause(); a.currentTime = t * 1000; });
+  };
+</script>
+</body>
+</html>

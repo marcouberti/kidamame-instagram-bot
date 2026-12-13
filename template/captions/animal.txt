@@ -1,6 +1,8 @@
-Did you know? 🤓
+{n_facts} wild facts about the {title_lower} 🤓 How many did you already know?
 
-{fact}
+{facts}
+
+🔖 Save it for your next nature walk and share it with a curious kid!
 
 🌍 Discover the {title_lower} and many more animals and plants of the {scene_name} in {app_name}, the nature discovery app for curious kids. Link in bio!
 

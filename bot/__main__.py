@@ -2,11 +2,12 @@
 
 Commands:
   due [--force]                Is a post due now? Writes due/slot to $GITHUB_OUTPUT.
-  prepare [--slot S] [--fact ID]
-                               Pick a fact, render slides + caption into out/.
+  prepare [--slot S] [--format F] [--item ID] [--scene S]
+                               Pick a format and its animals/plants, render slides + caption into out/.
                                Without --slot it is a local preview (state untouched).
   publish --base-url URL [--dry-run]
                                Publish out/ to Instagram and record it in state/posted.json.
+  reel [--item ID] [--music F] Prototype: render an animal as a vertical video into out/reel/.
   refresh-token                Print a refreshed long-lived token (reads IG_ACCESS_TOKEN).
 """
 
@@ -43,34 +44,47 @@ def cmd_due(args: argparse.Namespace) -> int:
 
 
 def cmd_prepare(args: argparse.Namespace) -> int:
-    cfg, state, facts = core.load_config(), core.load_state(), core.load_facts()
-    if args.fact:
-        fact = next((f for f in facts if f["id"] == args.fact), None)
-        if not fact:
-            print(f"Fact not found: {args.fact}", file=sys.stderr)
+    cfg, state, items = core.load_config(), core.load_state(), core.load_items()
+    fmt = args.format
+    if args.item:
+        if fmt not in (None, "animal"):
+            print("--item works only with the animal format", file=sys.stderr)
             return 1
-        pick = core.Pick(fact=fact, cycle=int(state.get("cycle", 1)))
+        item_id = args.item.strip().lower()
+        item = next((i for i in core.eligible_items(items, cfg) if i["id"] == item_id), None)
+        if not item:
+            print(f"Item not found or not eligible: {args.item}", file=sys.stderr)
+            return 1
+        post = core.animal_post(item, cfg, state, core.Freshness(core.eligible_items(items, cfg), state, cfg))
     else:
-        pick = core.pick_fact(facts, cfg, state)
+        if args.scene:
+            if fmt not in (None, "habitat"):
+                print("--scene works only with the habitat format", file=sys.stderr)
+                return 1
+            fmt = "habitat"
+        post = core.pick_post(items, cfg, state, fmt=fmt, scene=args.scene)
 
     out = core.OUT_DIR
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
 
-    values = build_values(pick.fact, cfg, len(facts))
-    caption = build_caption(pick.fact, cfg, values)
-    slides = render_carousel(pick.fact, cfg, values, out)
+    facts_count = sum(len(i["facts"]) for i in items)
+    values = build_values(post, cfg, facts_count)
+    caption = build_caption(post, cfg, values)
+    slides = render_carousel(post, cfg, values, out)
 
-    post = {
+    record = {
         "slot": args.slot or "preview",
-        "fact_id": pick.fact["id"],
-        "cycle": pick.cycle,
+        "format": post.format,
+        "item_ids": [i["id"] for i in post.items],
+        "fact_ids": [e.fact["id"] for e in post.entries],
+        "cycle": post.cycle,
         "slides": slides,
         "caption": caption,
     }
-    (out / "post.json").write_text(json.dumps(post, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (out / "post.json").write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     (out / "caption.txt").write_text(caption + "\n", encoding="utf-8")
-    print(f"Fact: {pick.fact['id']} | slides: {', '.join(slides)} | output: {out}")
+    print(f"Format: {post.format} | facts: {', '.join(record['fact_ids'])} | slides: {len(slides)} | output: {out}")
     print("-" * 60)
     print(caption)
     print("-" * 60)
@@ -110,14 +124,16 @@ def cmd_publish(args: argparse.Namespace) -> int:
     cfg = core.load_config()
     client = Instagram(token, cfg.get("instagram", {}).get("api_version", "v23.0"))
     result = client.publish_images(urls, post["caption"])
-    print(f"Published {post['fact_id']}: {result.get('permalink') or result['id']}")
+    print(f"Published {post['format']} {', '.join(post['item_ids'])}: {result.get('permalink') or result['id']}")
 
     state = core.load_state()
     state["cycle"] = post["cycle"]
     state.setdefault("posts", []).append(
         {
             "slot": post["slot"],
-            "fact_id": post["fact_id"],
+            "format": post["format"],
+            "item_ids": post["item_ids"],
+            "fact_ids": post["fact_ids"],
             "cycle": post["cycle"],
             "published_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "media_id": result["id"],
@@ -125,6 +141,31 @@ def cmd_publish(args: argparse.Namespace) -> int:
         }
     )
     core.save_state(state)
+    return 0
+
+
+def cmd_reel(args: argparse.Namespace) -> int:
+    import random
+    from pathlib import Path
+
+    from .reel import make_reel
+
+    cfg, state, items = core.load_config(), core.load_state(), core.load_items()
+    eligible = core.eligible_items(items, cfg)
+    fresh = core.Freshness(eligible, state, cfg)
+    if args.item:
+        item = next((i for i in eligible if i["id"] == args.item.strip().lower()), None)
+        if not item:
+            print(f"Item not found or not eligible: {args.item}", file=sys.stderr)
+            return 1
+    else:
+        item = random.choice(eligible)
+    post = core.animal_post(item, cfg, state, fresh)
+    facts_count = sum(len(i["facts"]) for i in items)
+    values = build_values(post, cfg, facts_count)
+    music = Path(args.music) if args.music else None
+    video = make_reel(post, cfg, values, core.OUT_DIR / "reel", music=music)
+    print(f"Item: {item['id']} ({', '.join(e.fact['id'] for e in post.entries)}) | video: {video}")
     return 0
 
 
@@ -151,13 +192,20 @@ def main() -> int:
 
     p = sub.add_parser("prepare")
     p.add_argument("--slot")
-    p.add_argument("--fact", help="Fact id, e.g. alps/fox/1 (default: random)")
+    p.add_argument("--format", choices=core.FORMATS, help="Post format (default: random, see [formats])")
+    p.add_argument("--item", help="Animal format with this item, e.g. alps/fox")
+    p.add_argument("--scene", help="Habitat format with this scene, e.g. Alps")
     p.set_defaults(func=cmd_prepare)
 
     p = sub.add_parser("publish")
     p.add_argument("--base-url", required=True, help="Public URL of the folder with the slides")
     p.add_argument("--dry-run", action="store_true")
     p.set_defaults(func=cmd_publish)
+
+    p = sub.add_parser("reel")
+    p.add_argument("--item", help="Item id, e.g. alps/fox (default: random)")
+    p.add_argument("--music", help="Audio file (default: random track from [reel] music_dir)")
+    p.set_defaults(func=cmd_reel)
 
     p = sub.add_parser("refresh-token")
     p.set_defaults(func=cmd_refresh_token)

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import random
+from collections import Counter
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
@@ -17,7 +18,7 @@ except ImportError:  # Python < 3.11
 
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG_PATH = ROOT / "config.toml"
-FACTS_PATH = ROOT / "data" / "facts.json"
+ITEMS_PATH = ROOT / "data" / "items.json"
 STATE_PATH = ROOT / "state" / "posted.json"
 OUT_DIR = ROOT / "out"
 
@@ -29,8 +30,8 @@ def load_config() -> dict:
         return tomllib.load(fh)
 
 
-def load_facts() -> list[dict]:
-    return json.loads(FACTS_PATH.read_text(encoding="utf-8"))
+def load_items() -> list[dict]:
+    return json.loads(ITEMS_PATH.read_text(encoding="utf-8"))
 
 
 def load_state() -> dict:
@@ -70,48 +71,216 @@ def due_slot(cfg: dict, state: dict, now: Optional[datetime] = None) -> Optional
     return max(candidates)[1] if candidates else None
 
 
-# --- Fact selection -----------------------------------------------------------
+# --- Post selection ------------------------------------------------------------
+#
+# A post is a list of entries (item + one of its facts) shown in a given format:
+#   animal   one animal/plant: its cover + N of its facts
+#   mix      N items from N different scenes, one fact each
+#   habitat  N items from one scene, one fact each; the scene's place illustration as cover
+#
+# Facts are published in rounds: a fact is "fresh" until it has been posted as many times as
+# the least posted fact. No fact is repeated until every fact has been posted once (one round).
+# To keep whole animals available for "animal" posts, "animal" prefers items whose facts are all
+# fresh, while "mix" and "habitat" prefer items that already have some facts used (leftovers).
 
-
-def item_key(fact_id: str) -> str:
-    return fact_id.rsplit("/", 1)[0]
+FORMATS = ("animal", "mix", "habitat")
 
 
 @dataclass
-class Pick:
+class Entry:
+    item: dict
     fact: dict
+
+
+@dataclass
+class Post:
+    format: str
+    entries: list[Entry]
     cycle: int
+    cover_item: Optional[dict] = None  # animal: the item, habitat: the scene's place, mix: None
+    scene: Optional[str] = None  # habitat only
+
+    @property
+    def items(self) -> list[dict]:
+        return list({e.item["id"]: e.item for e in self.entries}.values())
 
 
-def pick_fact(facts: list[dict], cfg: dict, state: dict, rng: Optional[random.Random] = None) -> Pick:
-    rng = rng or random.Random()
+def eligible_items(items: list[dict], cfg: dict) -> list[dict]:
+    """Items publishable in the configured language, scenes and exclusions (facts filtered too)."""
     content = cfg.get("content", {})
     lang = content.get("language", "en")
     scenes = {s.lower() for s in content.get("scenes", [])}
     exclude = set(content.get("exclude", []))
 
-    eligible = [
-        f
-        for f in facts
-        if lang in f["text"]
-        and lang in f["title"]
-        and f["id"] not in exclude
-        and (not scenes or f["scene"].lower() in scenes)
-    ]
-    if not eligible:
-        raise RuntimeError("No eligible facts: check [content] in config.toml")
+    out = []
+    for item in items:
+        if item["id"] in exclude or lang not in item["title"]:
+            continue
+        if scenes and item["scene"].lower() not in scenes:
+            continue
+        facts = [f for f in item["facts"] if lang in f["text"] and f["id"] not in exclude]
+        if facts:
+            out.append({**item, "facts": facts})
+    return out
 
-    posts = state.get("posts", [])
-    cycle = int(state.get("cycle", 1))
-    used = {p["fact_id"] for p in posts if p.get("cycle", 1) == cycle}
-    pool = [f for f in eligible if f["id"] not in used]
-    if not pool:
-        if not content.get("restart_when_exhausted", True):
+
+def facts_per_post(cfg: dict) -> int:
+    # Instagram carousels have 2 to 10 slides: cover + facts + closing slide.
+    return max(1, min(8, int(cfg.get("content", {}).get("facts_per_post", 3))))
+
+
+def place_ids(cfg: dict) -> dict[str, str]:
+    """{scene (lowercase): id of the item that illustrates the whole scene}."""
+    return {k.lower(): v["place"] for k, v in cfg.get("scenes", {}).items() if v.get("place")}
+
+
+def recent_items(posts: list[dict], cfg: dict) -> set[str]:
+    n = int(cfg.get("content", {}).get("avoid_recent_items", 0))
+    return {i for p in posts[-n:] for i in p.get("item_ids", [])} if n > 0 else set()
+
+
+def last_scenes(posts: list[dict], cfg: dict) -> set[str]:
+    n = int(cfg.get("content", {}).get("avoid_same_scene_posts", 0))
+    return {i.split("/")[0] for p in posts[-n:] for i in p.get("item_ids", [])} if n > 0 else set()
+
+
+def choose_format(cfg: dict, rng: random.Random) -> str:
+    """Random format, weighted by [formats.<name>] weight in config.toml."""
+    fmt_cfg = cfg.get("formats", {})
+    weights = {f: float(fmt_cfg.get(f, {}).get("weight", 1)) for f in FORMATS}
+    names = [f for f in FORMATS if weights[f] > 0]
+    if not names:
+        raise RuntimeError("Every format has weight 0 in config.toml")
+    return rng.choices(names, weights=[weights[f] for f in names])[0]
+
+
+class Freshness:
+    """How often each fact has been posted, and which ones are still fresh in this round."""
+
+    def __init__(self, eligible: list[dict], state: dict, cfg: dict):
+        posts = state.get("posts", [])
+        self.counts = Counter(fid for p in posts for fid in p.get("fact_ids", []))
+        ids = [f["id"] for i in eligible for f in i["facts"]]
+        self.level = min((self.counts[f] for f in ids), default=0)
+        if self.level > 0 and not cfg.get("content", {}).get("restart_when_exhausted", True):
             raise RuntimeError("All facts have been published and restart_when_exhausted is false")
-        cycle += 1
-        pool = eligible
+        self.round = self.level + 1
 
-    recent_n = int(content.get("avoid_same_item_posts", 0))
-    recent_items = {item_key(p["fact_id"]) for p in posts[-recent_n:]} if recent_n > 0 else set()
-    varied = [f for f in pool if item_key(f["id"]) not in recent_items]
-    return Pick(fact=rng.choice(varied or pool), cycle=cycle)
+    def fresh(self, item: dict) -> list[dict]:
+        return [f for f in item["facts"] if self.counts[f["id"]] <= self.level]
+
+    def n_fresh(self, item: dict) -> int:
+        return len(self.fresh(item))
+
+    def best_facts(self, item: dict, n: int) -> list[dict]:
+        """The n least posted facts of the item (ties: app order), returned in app order."""
+        chosen = sorted(item["facts"], key=lambda f: (self.counts[f["id"]], f["index"]))[:n]
+        return sorted(chosen, key=lambda f: f["index"])
+
+    def one_fact(self, item: dict, rng: random.Random) -> dict:
+        return rng.choice(self.fresh(item) or item["facts"])
+
+
+# animal --------------------------------------------------------------------
+
+
+def animal_post(item: dict, cfg: dict, state: dict, fresh: Optional[Freshness] = None) -> Post:
+    fresh = fresh or Freshness([item], state, {})
+    facts = fresh.best_facts(item, facts_per_post(cfg))
+    return Post(format="animal", entries=[Entry(item, f) for f in facts], cycle=fresh.round, cover_item=item)
+
+
+def pick_animal(eligible: list[dict], cfg: dict, state: dict, fresh: Freshness, rng: random.Random) -> Post:
+    """An item with as many fresh facts as the post needs, avoiding the scene of the last post(s)."""
+    n = facts_per_post(cfg)
+    score = {i["id"]: min(fresh.n_fresh(i), n) for i in eligible}
+    top = max(score.values())
+    pool = [i for i in eligible if score[i["id"]] == top]
+    # Among equally good items, prefer whole ones (all facts fresh): leftovers go to mix/habitat.
+    whole = [i for i in pool if fresh.n_fresh(i) == len(i["facts"])]
+    pool = whole or pool
+    avoid = last_scenes(state.get("posts", []), cfg)
+    pool = [i for i in pool if i["scene"].lower() not in avoid] or pool
+    item = rng.choice(pool)
+    return animal_post(item, cfg, state, fresh)
+
+
+# mix and habitat -----------------------------------------------------------
+
+
+def _ranked(eligible: list[dict], cfg: dict, state: dict, fresh: Freshness, rng: random.Random) -> list[dict]:
+    """Items for mix/habitat, best first: not scene places (they are habitat covers); with fresh facts;
+    not posted recently; fewest fresh facts (finishes partly used animals); random among ties."""
+    places = set(place_ids(cfg).values())
+    items = [i for i in eligible if i["id"] not in places] or eligible
+    recent = recent_items(state.get("posts", []), cfg)
+
+    def key(item: dict) -> tuple:
+        nf = fresh.n_fresh(item)
+        return (nf == 0, item["id"] in recent, nf if nf else 99, rng.random())
+
+    return sorted(items, key=key)
+
+
+def _good(item: dict, state: dict, cfg: dict, fresh: Freshness) -> bool:
+    return fresh.n_fresh(item) > 0 and item["id"] not in recent_items(state.get("posts", []), cfg)
+
+
+def pick_mix(eligible: list[dict], cfg: dict, state: dict, fresh: Freshness, rng: random.Random) -> Post:
+    """N items from N different scenes (fewer scenes than N: some repeat), one fresh fact each."""
+    n = facts_per_post(cfg)
+    by_scene: dict[str, list[dict]] = {}
+    for item in _ranked(eligible, cfg, state, fresh, rng):
+        by_scene.setdefault(item["scene"], []).append(item)
+    # Scenes whose best item is a good one first, random otherwise.
+    scenes = sorted(by_scene, key=lambda sc: (not _good(by_scene[sc][0], state, cfg, fresh), rng.random()))
+    chosen: list[dict] = []
+    while len(chosen) < n and any(by_scene.values()):
+        for scene in scenes:
+            if len(chosen) < n and by_scene[scene]:
+                chosen.append(by_scene[scene].pop(0))
+    entries = [Entry(i, fresh.one_fact(i, rng)) for i in chosen]
+    return Post(format="mix", entries=entries, cycle=fresh.round)
+
+
+def pick_habitat(eligible: list[dict], all_items: list[dict], cfg: dict, state: dict, fresh: Freshness,
+                 rng: random.Random, scene: Optional[str] = None) -> Post:
+    """N items of one scene, one fresh fact each, avoiding the scene of the last post(s)."""
+    n = facts_per_post(cfg)
+    by_scene: dict[str, list[dict]] = {}
+    for item in _ranked(eligible, cfg, state, fresh, rng):
+        by_scene.setdefault(item["scene"], []).append(item)
+    if scene:
+        by_scene = {k: v for k, v in by_scene.items() if k.lower() == scene.lower()}
+        if not by_scene:
+            raise RuntimeError(f"Scene not found or not eligible: {scene}")
+    avoid = last_scenes(state.get("posts", []), cfg)
+    good = {sc: sum(_good(i, state, cfg, fresh) for i in items) for sc, items in by_scene.items()}
+    with_fresh = {sc: sum(fresh.n_fresh(i) > 0 for i in items) for sc, items in by_scene.items()}
+    options = ([sc for sc in by_scene if good[sc] >= n] or [sc for sc in by_scene if with_fresh[sc] >= n]
+               or [sc for sc in by_scene if with_fresh[sc] > 0] or list(by_scene))
+    options = [sc for sc in options if sc.lower() not in avoid] or options
+    chosen_scene = rng.choice(sorted(options))
+    chosen = by_scene[chosen_scene][:n]
+    place_id = place_ids(cfg).get(chosen_scene.lower())
+    place = next((i for i in all_items if i["id"] == place_id), None)
+    entries = [Entry(i, fresh.one_fact(i, rng)) for i in chosen]
+    return Post(format="habitat", entries=entries, cycle=fresh.round, cover_item=place or chosen[0],
+                scene=chosen_scene)
+
+
+def pick_post(items: list[dict], cfg: dict, state: dict, fmt: Optional[str] = None,
+              scene: Optional[str] = None, rng: Optional[random.Random] = None) -> Post:
+    rng = rng or random.Random()
+    eligible = eligible_items(items, cfg)
+    if not eligible:
+        raise RuntimeError("No eligible items: check [content] in config.toml")
+    fresh = Freshness(eligible, state, cfg)
+    fmt = fmt or choose_format(cfg, rng)
+    if fmt == "animal":
+        return pick_animal(eligible, cfg, state, fresh, rng)
+    if fmt == "mix":
+        return pick_mix(eligible, cfg, state, fresh, rng)
+    if fmt == "habitat":
+        return pick_habitat(eligible, items, cfg, state, fresh, rng, scene)
+    raise RuntimeError(f"Unknown format: {fmt} (available: {', '.join(FORMATS)})")
