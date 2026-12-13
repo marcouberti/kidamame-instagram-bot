@@ -67,6 +67,22 @@
       "published_at": "2026-12-13T10:38:47+00:00",
       "media_id": "18429643936156105",
       "permalink": "https://www.instagram.com/p/Dg4rsU6oLe_/"
+    },
+    {
+      "slot": "manual-20261213T105826",
+      "format": "animal",
+      "item_ids": [
+        "artic/arctic_region"
+      ],
+      "fact_ids": [
+        "artic/arctic_region/1",
+        "artic/arctic_region/2",
+        "artic/arctic_region/3"
+      ],
+      "cycle": 1,
+      "published_at": "2026-12-13T10:59:39+00:00",
+      "media_id": "18086798321348589",
+      "permalink": "https://www.instagram.com/p/Dg4uFiamodr/"
     }
   ]
 }
