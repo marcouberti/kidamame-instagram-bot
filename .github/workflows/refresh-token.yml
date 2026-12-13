@@ -1,7 +1,7 @@
 name: Refresh Instagram token
 
-# Long-lived Instagram tokens expire after 60 days. This refreshes it every week
-# and stores the new one in the IG_ACCESS_TOKEN secret.
+# Long-lived Instagram Login tokens (IGAA...) expire after 60 days. This refreshes it every week
+# and stores the new one in the IG_ACCESS_TOKEN secret. Unified Login tokens (EAA...) are skipped.
 # Requires the GH_PAT secret: a fine-grained token with "Secrets: Read and write" on this repo.
 
 on:
@@ -25,5 +25,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GH_PAT }}
         run: |
           NEW_TOKEN="$(python -m bot refresh-token)"
+          # Empty output: the token is not an Instagram Login one (e.g. Unified Login), leave the secret as it is.
+          if [ -z "${NEW_TOKEN}" ]; then exit 0; fi
           echo "::add-mask::${NEW_TOKEN}"
           gh secret set IG_ACCESS_TOKEN --repo "${GITHUB_REPOSITORY}" --body "${NEW_TOKEN}"

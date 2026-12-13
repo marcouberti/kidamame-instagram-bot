@@ -24,10 +24,15 @@ import urllib.request
 from datetime import datetime, timezone
 
 from . import core
-from .instagram import Instagram, InstagramError, describe_token, refresh_token
+from .instagram import Instagram, InstagramError, describe_token, refresh_token, token_kind
 
 # The rendering modules (Pillow, Jinja2, Playwright) are imported inside the commands that need them:
 # `due` and `refresh-token` run in the workflows before the dependencies are installed.
+
+
+def make_client(token: str, cfg: dict) -> Instagram:
+    ig = cfg.get("instagram", {})
+    return Instagram(token, ig.get("api_version", "v27.0"), ig.get("account"))
 
 
 def set_output(**values: str) -> None:
@@ -123,11 +128,11 @@ def cmd_publish(args: argparse.Namespace) -> int:
         print("IG_ACCESS_TOKEN is not set", file=sys.stderr)
         return 1
     cfg = core.load_config()
-    client = Instagram(token, cfg.get("instagram", {}).get("api_version", "v23.0"))
+    client = make_client(token, cfg)
 
     if args.dry_run:
-        me = client.me()  # fails here if the token is missing, expired or lacks permissions
-        print(f"Token OK: @{me.get('username')} (user_id {me.get('user_id')})")
+        account = client.account()  # fails here if the token is wrong or reaches no account
+        print(f"Token OK: publishes to @{account['username']} (id {account['id']})")
         print("Dry run: nothing published, state unchanged.")
         return 0
 
@@ -183,6 +188,11 @@ def cmd_refresh_token(_: argparse.Namespace) -> int:
     if not token:
         print("IG_ACCESS_TOKEN is not set", file=sys.stderr)
         return 1
+    if token_kind(token) != "instagram":
+        # Unified Login tokens (EAA...) are not refreshed with ig_refresh_token: their expiry is set in
+        # the app's login configuration. Print nothing, so the workflow leaves the secret untouched.
+        print(f"Not an Instagram Login token ({describe_token(token)}): nothing to refresh.", file=sys.stderr)
+        return 0
     result = refresh_token(token)
     days = int(result.get("expires_in", 0)) // 86400
     print(f"Token refreshed, valid for {days} days", file=sys.stderr)
@@ -196,13 +206,35 @@ def cmd_check_token(_: argparse.Namespace) -> int:
         print("IG_ACCESS_TOKEN is not set or empty", file=sys.stderr)
         return 1
     print(f"Token: {describe_token(token)}")
-    cfg = core.load_config()
+    client = make_client(token, core.load_config())
     try:
-        me = Instagram(token, cfg.get("instagram", {}).get("api_version", "v23.0")).me()
+        account = client.account()
     except InstagramError as exc:
         print(f"Instagram says: {exc}", file=sys.stderr)
         return 1
-    print(f"Token OK: publishes to @{me.get('username')} (user_id {me.get('user_id')})")
+    print(f"Account OK: publishes to @{account['username']} (id {account['id']})")
+
+    try:
+        limit = client.publishing_limit()
+        quota = limit.get("config", {}).get("quota_total", "?")
+        print(f"Publishing OK: {limit.get('quota_usage', 0)} of {quota} API posts used in the last 24 hours")
+    except InstagramError as exc:
+        print(f"Publishing NOT allowed, check the instagram_content_publish permission: {exc}", file=sys.stderr)
+        return 1
+
+    if client.kind == "unified":
+        info = client.token_info()
+        expires = info.get("expires_at")
+        if expires is None:
+            print("Expiry: unknown (Meta did not say), check the login configuration in the app dashboard")
+        elif int(expires) == 0:
+            print("Expiry: never")
+        else:
+            when = datetime.fromtimestamp(int(expires), timezone.utc)
+            print(f"Expiry: {when:%Y-%m-%d} ({(when - datetime.now(timezone.utc)).days} days left). "
+                  "Unified Login tokens are not renewed by the bot: generate a new one before then.")
+        if info.get("scopes"):
+            print(f"Permissions: {', '.join(info['scopes'])}")
     return 0
 
 

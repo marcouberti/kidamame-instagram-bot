@@ -1,6 +1,6 @@
 # Kidamame Instagram bot
 
-Pubblica automaticamente su Instagram (@kidamame_original) un carosello al giorno con 3 fatti curiosi
+Pubblica automaticamente su Instagram (@kidamame.official) 4 caroselli a settimana con 3 fatti curiosi
 dell'app Kidamame Discovery: copertina, 3 slide con i fatti e slide finale con l'app. Gira gratis su GitHub Actions.
 
 ```
@@ -46,14 +46,26 @@ Nell'app Instagram: Impostazioni > Tipo di account e strumenti > Passa a un acco
 ### 2. App Meta e token
 
 1. Vai su https://developers.facebook.com, registrati come sviluppatore e crea una nuova app
-   (tipo Business, caso d'uso "Gestisci messaggi e contenuti su Instagram").
-2. Nella dashboard dell'app apri **Instagram > Configurazione API con login di Instagram**.
-3. In "Genera token di accesso" aggiungi l'account @kidamame_original (se richiesto, aggiungilo prima in
-   **Ruoli dell'app > Ruoli > Tester di Instagram** e accetta l'invito dall'app Instagram).
-4. Genera il token: è un token di lunga durata (60 giorni) con i permessi
-   `instagram_business_basic` e `instagram_business_content_publish`.
+   (tipo Business, caso d'uso "Gestisci messaggi e contenuti su Instagram"). Collegala al portfolio
+   business di Kidamame.
+2. In **Ruoli dell'app > Ruoli** aggiungi l'account Instagram (kidamame.official) come **Tester di Instagram**
+   e accetta l'invito da https://www.instagram.com/accounts/manage_access/ (scheda "Inviti tester").
+3. Nella dashboard dell'app apri **Instagram > Configurazione API**, sezione "Genera i token d'accesso":
+   aggiungi l'account e clicca **Genera token**. Nel popup scegli "Continua con Instagram".
+4. Copia il token (viene mostrato una volta sola). Il bot riconosce da solo i due tipi:
+   - `EAA...`: API con **accesso unificato**, il default per le app nuove. Usa graph.facebook.com; la
+     scadenza dipende dalla configurazione di accesso dell'app e il bot **non** la rinnova.
+   - `IGAA...`: API con login di Instagram (app più vecchie). Dura 60 giorni e il workflow settimanale
+     la rinnova da solo.
 
-L'app può restare in **modalità sviluppo**: siccome pubblichi solo sul tuo account,
+Controlla il token prima di metterlo su GitHub (stampa solo lunghezza e prime 4 lettere, account,
+permesso di pubblicare e, per i token `EAA`, la scadenza):
+
+```bash
+IG_ACCESS_TOKEN="$(pbpaste)" python -m bot check-token
+```
+
+L'app può restare in **modalità sviluppo**: siccome pubblichi solo su un account con un ruolo nell'app,
 non serve la revisione dell'app (App Review).
 
 ### 3. Repo GitHub
@@ -63,7 +75,7 @@ non serve la revisione dell'app (App Review).
    - `IG_ACCESS_TOKEN`: il token del punto 2.
    - `GH_PAT`: un [fine-grained token](https://github.com/settings/personal-access-tokens/new) limitato a
      questo repo, con permesso **Secrets: Read and write**. Serve al workflow settimanale che rinnova
-     da solo il token Instagram prima della scadenza.
+     da solo il token Instagram prima della scadenza (solo per i token `IGAA`; con i token `EAA` non viene usato).
 3. Prova: **Actions > Post to Instagram > Run workflow** con `dry_run` attivo. Genera e carica le slide
    senza pubblicare: controlla il log e apri gli URL delle immagini.
 4. Prima pubblicazione vera: **Run workflow** con `force` attivo. Da lì in poi va da solo.

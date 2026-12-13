@@ -1,4 +1,12 @@
-"""Minimal client for the Instagram API with Instagram Login (graph.instagram.com)."""
+"""Minimal client for the Instagram API (content publishing).
+
+Two kinds of token work, told apart by their prefix:
+  IGAA...  Instagram API with Instagram Login: graph.instagram.com, /me is the Instagram account,
+           60-day token renewed with ig_refresh_token.
+  EAA...   Instagram API with Unified Login ("accesso unificato", the default for new Meta apps):
+           graph.facebook.com, the token belongs to a business system user and the Instagram account
+           comes from /me/assigned_instagram_accounts. Its expiry is set in the app's login configuration.
+"""
 
 from __future__ import annotations
 
@@ -7,8 +15,10 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from typing import Optional
 
-GRAPH = "https://graph.instagram.com"
+INSTAGRAM_GRAPH = "https://graph.instagram.com"
+FACEBOOK_GRAPH = "https://graph.facebook.com"
 
 
 class InstagramError(RuntimeError):
@@ -20,19 +30,35 @@ def clean_token(token: str) -> str:
     return "".join(token.split()).strip("'\"")
 
 
+def token_kind(token: str) -> str:
+    """'instagram' (IGAA..., Instagram Login), 'unified' (EAA..., Unified Login) or 'unknown'."""
+    token = clean_token(token)
+    if token.startswith("IG"):
+        return "instagram"
+    if token.startswith("EAA"):
+        return "unified"
+    return "unknown"
+
+
 def describe_token(token: str) -> str:
     """Safe summary of a token for logs: its length and type prefix, never the token itself."""
     token = clean_token(token)
-    kind = "ok, Instagram Login token" if token.startswith("IG") else (
-        "WRONG: a Facebook token, this bot needs an Instagram Login token starting with IGAA"
-        if token.startswith("EAA") else "WRONG: Instagram Login tokens start with IGAA")
+    kind = {
+        "instagram": "Instagram Login token",
+        "unified": "Meta token, Instagram API with Unified Login",
+        "unknown": "WRONG: not an access token, they start with IGAA or EAA",
+    }[token_kind(token)]
     return f"{len(token)} characters, starts with {token[:4]!r} ({kind})"
 
 
 class Instagram:
-    def __init__(self, token: str, api_version: str = "v23.0"):
+    def __init__(self, token: str, api_version: str = "v27.0", account: Optional[str] = None):
         self.token = clean_token(token)
-        self.base = f"{GRAPH}/{api_version}"
+        self.kind = token_kind(self.token)
+        host = INSTAGRAM_GRAPH if self.kind == "instagram" else FACEBOOK_GRAPH
+        self.base = f"{host}/{api_version}"
+        self.wanted_account = (account or "").lstrip("@").lower() or None
+        self._account: Optional[dict] = None
 
     def _call(self, method: str, path: str, **params) -> dict:
         params["access_token"] = self.token
@@ -56,8 +82,40 @@ class Instagram:
                 msg += f". Token in use: {describe_token(self.token)}"
             raise InstagramError(f"{method} {path} failed: HTTP {exc.code}: {msg}") from None
 
-    def me(self) -> dict:
-        return self._call("GET", "me", fields="user_id,username")
+    def account(self) -> dict:
+        """The Instagram account to publish to: {'id', 'username'}."""
+        if self._account:
+            return self._account
+        if self.kind == "instagram":
+            me = self._call("GET", "me", fields="user_id,username")
+            accounts = [{"id": str(me.get("user_id")), "username": me.get("username")}]
+        else:
+            data = self._call("GET", "me/assigned_instagram_accounts", fields="id,username").get("data", [])
+            accounts = [{"id": str(a["id"]), "username": a.get("username")} for a in data]
+        if self.wanted_account:
+            accounts = [a for a in accounts if (a["username"] or "").lower() == self.wanted_account] or accounts
+        if not accounts:
+            raise InstagramError(
+                "The token reaches no Instagram account: add the account to the app's login configuration "
+                "(Instagram > API setup with Unified login) and generate the token again."
+            )
+        if len(accounts) > 1:
+            names = ", ".join(f"@{a['username']}" for a in accounts)
+            raise InstagramError(f"The token reaches several accounts ({names}): set [instagram] account in config.toml")
+        self._account = accounts[0]
+        return self._account
+
+    def publishing_limit(self) -> dict:
+        """Posts published through the API in the last 24 hours, and the limit. Needs the publish permission."""
+        data = self._call("GET", f"{self.account()['id']}/content_publishing_limit", fields="quota_usage,config")
+        return (data.get("data") or [{}])[0]
+
+    def token_info(self) -> dict:
+        """Expiry and scopes of a Unified Login token (debug_token); {} if Meta does not say."""
+        try:
+            return self._call("GET", "debug_token", input_token=self.token).get("data", {})
+        except InstagramError:
+            return {}
 
     def _create(self, user_id: str, retries: int = 3, **params) -> str:
         for attempt in range(1, retries + 1):
@@ -84,7 +142,7 @@ class Instagram:
 
     def publish_images(self, image_urls: list[str], caption: str) -> dict:
         """Publish one image or a carousel (2 to 10 images). Returns {id, permalink}."""
-        user_id = str(self.me().get("user_id"))
+        user_id = self.account()["id"]
         if len(image_urls) == 1:
             container = self._create(user_id, image_url=image_urls[0], caption=caption)
         else:
@@ -105,10 +163,10 @@ class Instagram:
 
 
 def refresh_token(token: str) -> dict:
-    """Refresh a long-lived token (must be at least 24h old). Returns {access_token, expires_in}."""
+    """Refresh a long-lived Instagram Login token (IGAA..., at least 24h old). Returns {access_token, expires_in}."""
     query = urllib.parse.urlencode({"grant_type": "ig_refresh_token", "access_token": clean_token(token)})
     try:
-        with urllib.request.urlopen(f"{GRAPH}/refresh_access_token?{query}", timeout=60) as resp:
+        with urllib.request.urlopen(f"{INSTAGRAM_GRAPH}/refresh_access_token?{query}", timeout=60) as resp:
             return json.loads(resp.read())
     except urllib.error.HTTPError as exc:
         raise InstagramError(f"Token refresh failed: HTTP {exc.code}: {exc.read().decode(errors='replace')[:500]}") from None

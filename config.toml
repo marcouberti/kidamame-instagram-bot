@@ -85,7 +85,9 @@ min_fact_seconds = 5.5
 cta_seconds = 3.2
 
 [instagram]
-api_version = "v23.0"
+api_version = "v27.0"
+# Only needed if the token reaches more than one Instagram account (Unified Login): the username to publish to.
+# account = "kidamame.official"
 
 # Per scene: display name, hashtags (only the first is used while max_hashtags = 5) and "place":
 # the item whose illustration shows the whole scene (cover of "habitat" posts, never one of their
