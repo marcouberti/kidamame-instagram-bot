@@ -20,6 +20,15 @@ def clean_token(token: str) -> str:
     return "".join(token.split()).strip("'\"")
 
 
+def describe_token(token: str) -> str:
+    """Safe summary of a token for logs: its length and type prefix, never the token itself."""
+    token = clean_token(token)
+    kind = "ok, Instagram Login token" if token.startswith("IG") else (
+        "WRONG: a Facebook token, this bot needs an Instagram Login token starting with IGAA"
+        if token.startswith("EAA") else "WRONG: Instagram Login tokens start with IGAA")
+    return f"{len(token)} characters, starts with {token[:4]!r} ({kind})"
+
+
 class Instagram:
     def __init__(self, token: str, api_version: str = "v23.0"):
         self.token = clean_token(token)
@@ -43,6 +52,8 @@ class Instagram:
                 msg = f"{err.get('message')} (code {err.get('code')}, subcode {err.get('error_subcode')})"
             except ValueError:
                 msg = body[:500]
+            if "code 190" in msg:
+                msg += f". Token in use: {describe_token(self.token)}"
             raise InstagramError(f"{method} {path} failed: HTTP {exc.code}: {msg}") from None
 
     def me(self) -> dict:

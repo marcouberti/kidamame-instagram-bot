@@ -9,6 +9,7 @@ Commands:
                                Publish out/ to Instagram and record it in state/posted.json.
   reel [--item ID] [--music F] Prototype: render an animal as a vertical video into out/reel/.
   refresh-token                Print a refreshed long-lived token (reads IG_ACCESS_TOKEN).
+  check-token                  Check IG_ACCESS_TOKEN: length, prefix and the account it publishes to.
 """
 
 from __future__ import annotations
@@ -23,7 +24,7 @@ import urllib.request
 from datetime import datetime, timezone
 
 from . import core
-from .instagram import Instagram, refresh_token
+from .instagram import Instagram, InstagramError, describe_token, refresh_token
 
 # The rendering modules (Pillow, Jinja2, Playwright) are imported inside the commands that need them:
 # `due` and `refresh-token` run in the workflows before the dependencies are installed.
@@ -189,6 +190,22 @@ def cmd_refresh_token(_: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_check_token(_: argparse.Namespace) -> int:
+    token = os.environ.get("IG_ACCESS_TOKEN", "")
+    if not token.strip():
+        print("IG_ACCESS_TOKEN is not set or empty", file=sys.stderr)
+        return 1
+    print(f"Token: {describe_token(token)}")
+    cfg = core.load_config()
+    try:
+        me = Instagram(token, cfg.get("instagram", {}).get("api_version", "v23.0")).me()
+    except InstagramError as exc:
+        print(f"Instagram says: {exc}", file=sys.stderr)
+        return 1
+    print(f"Token OK: publishes to @{me.get('username')} (user_id {me.get('user_id')})")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(prog="python -m bot", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -217,6 +234,9 @@ def main() -> int:
 
     p = sub.add_parser("refresh-token")
     p.set_defaults(func=cmd_refresh_token)
+
+    p = sub.add_parser("check-token")
+    p.set_defaults(func=cmd_check_token)
 
     args = parser.parse_args()
     return args.func(args)
