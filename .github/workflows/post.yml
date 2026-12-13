@@ -15,13 +15,23 @@ on:
         description: "Dry run: render and upload slides, but do not publish"
         type: boolean
         default: false
-      format:
-        description: "Post format, empty = random (see [formats] in config.toml)"
+      post:
+        description: "What to post: auto = random format (see [formats] in config.toml)"
         type: choice
-        options: ["", "animal", "mix", "habitat"]
-        default: ""
+        options:
+          - auto
+          - animal
+          - mix
+          - habitat
+          - habitat Alps
+          - habitat Amazon
+          - habitat Arctic
+          - habitat Australia
+          - habitat Savannah
+          - habitat Sonoran
+        default: auto
       item:
-        description: "Animal format with this animal/plant (e.g. alps/fox), empty = random"
+        description: "Only with post = auto or animal: this animal/plant (e.g. alps/fox), empty = random"
         type: string
         default: ""
 
@@ -59,7 +69,22 @@ jobs:
 
       - name: Render carousel
         if: steps.due.outputs.due == 'true'
-        run: python -m bot prepare --slot "${{ steps.due.outputs.slot }}" ${{ inputs.format && format('--format {0}', inputs.format) || '' }} ${{ inputs.item && format('--item "{0}"', inputs.item) || '' }}
+        env:
+          SLOT: ${{ steps.due.outputs.slot }}
+          POST: ${{ inputs.post }}
+          ITEM: ${{ inputs.item }}
+        run: |
+          # Scheduled runs have no inputs: POST is empty and the format is random.
+          args=()
+          case "${POST}" in
+            ""|auto) ;;
+            animal|mix|habitat) args+=(--format "${POST}") ;;
+            "habitat Arctic") args+=(--scene Artic) ;;   # the scene is spelled "Artic" in the app data
+            "habitat "*) args+=(--scene "${POST#habitat }") ;;
+            *) echo "Unknown post option: ${POST}" >&2; exit 1 ;;
+          esac
+          if [ -n "${ITEM}" ]; then args+=(--item "${ITEM}"); fi
+          python -m bot prepare --slot "${SLOT}" "${args[@]}"
 
       - name: Upload slides to the media branch
         id: media

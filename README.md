@@ -80,6 +80,18 @@ non serve la revisione dell'app (App Review).
    senza pubblicare: controlla il log e apri gli URL delle immagini.
 4. Prima pubblicazione vera: **Run workflow** con `force` attivo. Da lì in poi va da solo.
 
+### Pubblicare a comando
+
+**Actions > Post to Instagram > Run workflow**, con `force` attivo, e nel menu `post` scegli cosa pubblicare:
+
+- `auto`: formato a caso, con le probabilità di `[formats]` in `config.toml` (come i post programmati);
+- `animal`, `mix`, `habitat`: quel formato, con contenuti scelti a caso;
+- `habitat Alps`, `habitat Amazon`, `habitat Arctic`, `habitat Australia`, `habitat Savannah`, `habitat Sonoran`:
+  il formato habitat di quel bioma.
+
+Il campo `item` (es. `alps/fox`) pubblica un animale o una pianta precisa: va usato con `auto` o `animal`.
+Con `dry_run` invece di `force` generi le slide senza pubblicare.
+
 ## Uso in locale
 
 ```bash
