@@ -299,12 +299,12 @@ def main() -> int:
 
     p = sub.add_parser("reel")
     p.add_argument("--item", help="Item id, e.g. alps/fox (default: random)")
-    p.add_argument("--music", help="Audio file (default: random track from [reel] music_dir)")
+    p.add_argument("--music", help="Background audio file (default: the place's ambience, see [scenes.*])")
     p.set_defaults(func=cmd_reel)
 
     p = sub.add_parser("promo")
     p.add_argument("--hook", help="Hook line, *word* = highlighted (default: random from [promo] hooks)")
-    p.add_argument("--music", help="Audio file (default: random track from [reel] music_dir)")
+    p.add_argument("--music", help="Background audio file (default: a random track from [reel] music_dir)")
     p.add_argument("--seed", type=int, help="Random seed, to render the same reel again")
     p.add_argument("--style", help="Montage style: classic, grid, wall, tour (default: random)")
     p.set_defaults(func=cmd_promo)

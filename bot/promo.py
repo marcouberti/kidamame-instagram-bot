@@ -7,7 +7,7 @@ Behind the two lines runs a montage of illustrations, in one of several styles
   classic  one illustration at a time on its sampled color, slow cuts exploding at the very end
   grid     one illustration in the middle, its neighbours peeking in; the camera slowly pulls back to a huge grid
   wall     the camera gliding diagonally, at a constant speed, over a huge tilted wall of illustrations
-  tour     one stage per place, whip-panning from one to the next, each stage shorter
+  tour     one stage per place, whip-panning from one to the next at a steady pace
 
 Captured frame by frame like the fact reel (see reel.capture_video): all motion is CSS animations,
 and the per-element keyframes are generated here.
@@ -24,7 +24,8 @@ from typing import Callable, Optional
 
 from .colors import resolve_color
 from .core import OUT_DIR, ROOT
-from .reel import FPS, capture_video, pick_music
+from . import audio
+from .reel import FPS, capture_video
 
 STYLES = ["classic", "grid", "wall", "tour"]
 THUMBS = OUT_DIR.parent / ".cache" / "thumbs"
@@ -240,14 +241,13 @@ def style_wall(pool: Pool, pc: dict, end: float) -> dict:
 
 
 def style_tour(pool: Pool, pc: dict, end: float) -> dict:
-    """One stage per place (its landscape, its name, a row of its animals); each stage shorter."""
+    """One stage per place (its landscape, its name, a row of its animals), all the same length."""
     from .render import scene_name
 
     scenes_cfg = pool.cfg.get("scenes", {})
     scenes = sorted({i["scene"] for i in pool.images})
     pool.rng.shuffle(scenes)
-    lengths = [0.8 ** k for k in range(len(scenes))]
-    lengths = [end * l / sum(lengths) for l in lengths]
+    lengths = [end / len(scenes)] * len(scenes)
     whip = 0.24
     by_id = {i["id"]: i for i in pool.items}
 
@@ -275,6 +275,7 @@ def style_tour(pool: Pool, pc: dict, end: float) -> dict:
         css.append(keyframes(f"stage{k}", stops))
         cards = [thumb(i["rel"], 400) for i in pool.sample(6, scene)]
         stages.append({
+            "scene": scene, "start": round(s, 3), "end": round(e, 3),
             "name": scene_name(pool.cfg, scene).upper(),
             "landscape": full(landscape),
             "cards": cards,
@@ -339,11 +340,18 @@ def make_promo(cfg: dict, items: list[dict], values: dict[str, str], out_dir: Pa
                hook: Optional[str] = None, style: Optional[str] = None) -> tuple[Path, dict]:
     rng = rng or random.Random()
     pc = {**DEFAULTS, **cfg.get("promo", {})}
-    rc = cfg.get("reel", {})
     context = build_promo_context(cfg, items, values, pc, rng, hook, style)
-    duration = context["promo"]["duration"]
-    print(f"Style: {context['promo']['style']} | hook: {context['hook_text']}")
-    video = capture_video("promo.html", context, duration, out_dir,
-                          music or pick_music({"music_dir": rc.get("music_dir", "data/music")}, rng),
-                          rc.get("music_volume", 0.8), cover_at=1.2)
+    p = context["promo"]
+    duration = p["duration"]
+
+    # Soundtrack: one random bed for every style (tour too), and an animal sound
+    # when the montage stops and the app appears.
+    beds = [(music or audio.bed_for(cfg, None, rng), 0.0, duration)]
+    sound = audio.random_sound(cfg, rng)
+    soundtrack = audio.build_soundtrack(cfg, out_dir / "soundtrack.wav", duration, beds,
+                                        [(sound, p["montage_end"] - 0.05)] if sound else [])
+    names = ", ".join(dict.fromkeys(b[0].name for b in beds if b[0]))
+    print(f"Style: {p['style']} | hook: {context['hook_text']} | ambience: {names or 'none'} | "
+          f"sound: {sound.name if sound else 'none'}")
+    video = capture_video("promo.html", context, duration, out_dir, soundtrack, 1.0, cover_at=1.2)
     return video, context

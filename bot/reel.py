@@ -1,9 +1,9 @@
 """Reel: an animated carousel of one animal/plant as a vertical mp4 (1080x1920, H.264 + AAC).
 
 Timeline: cover (on screen from the first frame) -> one scene per fact, sliding in like a carousel,
-each word lighting up at reading pace -> closing card with the app. Background music is a random
-track from [reel] music_dir (silent if the folder is empty). Frames are captured with Chromium
-(template/reel.html) and encoded with ffmpeg.
+each word lighting up at reading pace -> closing card with the app. Soundtrack: the ambience of the
+animal's place and an animal sound (see audio.py). Frames are captured with Chromium (template/reel.html)
+and encoded with ffmpeg.
 """
 
 from __future__ import annotations
@@ -19,10 +19,7 @@ from .core import ROOT, Post
 from .render import render_html, scene_name, title_of
 
 FPS = 30
-MUSIC_EXTENSIONS = {".mp3", ".m4a", ".aac", ".wav", ".ogg", ".flac"}
 DEFAULTS = {
-    "music_dir": "data/music",
-    "music_volume": 0.8,
     "cover_seconds": 2.8,      # cover on screen before the first fact slides in
     "slide_seconds": 0.55,     # length of a scene transition
     "words_per_second": 3.6,   # reading pace: how long each fact stays on screen
@@ -48,12 +45,6 @@ def word_times(text: str, start: float, duration: float) -> list[dict]:
         times.append({"text": w, "at": round(start + duration * acc / total, 3)})
         acc += weight
     return times
-
-
-def pick_music(rc: dict, rng: Optional[random.Random] = None) -> Optional[Path]:
-    folder = ROOT / rc["music_dir"]
-    tracks = sorted(p for p in folder.glob("*") if p.suffix.lower() in MUSIC_EXTENSIONS) if folder.is_dir() else []
-    return (rng or random.Random()).choice(tracks) if tracks else None
 
 
 def build_reel_context(post: Post, cfg: dict, values: dict[str, str], rc: dict) -> dict:
@@ -100,11 +91,20 @@ def build_reel_context(post: Post, cfg: dict, values: dict[str, str], rc: dict) 
 
 def make_reel(post: Post, cfg: dict, values: dict[str, str], out_dir: Path,
               music: Optional[Path] = None, rng: Optional[random.Random] = None) -> Path:
+    from . import audio
+
+    rng = rng or random.Random()
     rc = {**DEFAULTS, **cfg.get("reel", {})}
     context = build_reel_context(post, cfg, values, rc)
+    r = context["reel"]
+    # Soundtrack: the ambience of the animal's place, an animal sound when the closing card arrives.
+    bed = music or audio.bed_for(cfg, post.cover_item["scene"], rng)
+    sound = audio.random_sound(cfg, rng)
+    soundtrack = audio.build_soundtrack(cfg, out_dir / "soundtrack.wav", r["duration"],
+                                        [(bed, 0.0, r["duration"])],
+                                        [(sound, r["cta_at"] + r["slide"])] if sound else [])
     # Cover image for Instagram: the cover scene after the title bounce.
-    return capture_video("reel.html", context, context["reel"]["duration"], out_dir,
-                         music or pick_music(rc, rng), rc["music_volume"], cover_at=1.6)
+    return capture_video("reel.html", context, r["duration"], out_dir, soundtrack, 1.0, cover_at=1.6)
 
 
 def capture_video(template_name: str, context: dict, duration: float, out_dir: Path,

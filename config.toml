@@ -75,9 +75,15 @@ fallback = "#3a2a1f"    # warm brown, used when the whole illustration is gray/w
 
 # Reels (prototype): an animated carousel of one animal, vertical video.
 [reel]
-# Background music: a random track from this folder (mp3, m4a, wav...). Empty folder = silent video.
+# Soundtrack of reels and promo reels (bot/audio.py). Fact reels: the ambience of the animal's place
+# ([scenes.*] ambience below, files in music_dir). Promo reels: a random track from music_dir.
+# Animal sounds: a random file from sounds_dir when the closing card arrives, with a fade-out.
 music_dir = "data/music"
-music_volume = 0.8
+sounds_dir = "data/music/sounds"
+ambience_level = -20.0    # loudness (LUFS) of the bed
+sound_level = -12.0       # loudness (LUFS) of the animal sound
+sound_max_seconds = 3.5   # longer sounds are cut...
+sound_fade = 1.0          # ...and every sound fades out over its last second
 # Timing, in seconds.
 cover_seconds = 2.8       # cover on screen before the first fact slides in
 words_per_second = 3.6    # reading pace: how long each fact stays on screen
@@ -120,28 +126,34 @@ api_version = "v27.0"
 place = "alps/alps"
 name = "Dolomites"
 hashtags = ["dolomites", "alps", "mountainlife"]
+ambience = "alps.mp3"
 
 [scenes.Amazon]
 place = "amazon/rainforest"
 name = "Amazon Rainforest"
 hashtags = ["amazonrainforest", "rainforest", "jungle"]
+ambience = "amazon_ambience.mp3"
 
 [scenes.Artic]
 place = "artic/arctic_region"
 name = "Arctic"
 hashtags = ["arctic", "polaranimals"]
+ambience = "artic.mp3"
 
 [scenes.Australia]
 place = "australia/outback"
 name = "Australian Outback"
 hashtags = ["australia", "outback", "australiananimals"]
+ambience = "australia.mp3"
 
 [scenes.Savannah]
 place = "savannah/savannah"
 name = "African Savanna"
 hashtags = ["savanna", "africa", "safari"]
+ambience = "savanna.mp3"
 
 [scenes.Sonoran]
 place = "sonoran/sonoran_desert"
 name = "Sonoran Desert"
 hashtags = ["sonorandesert", "desert", "desertlife"]
+ambience = "sonoran.mp3"
