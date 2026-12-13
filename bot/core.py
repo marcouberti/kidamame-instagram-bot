@@ -48,13 +48,30 @@ def save_state(state: dict) -> None:
 # --- Scheduling ---------------------------------------------------------------
 
 
+KINDS = ("carousel", "animal", "mix", "habitat", "reel", "promo")
+VIDEO_KINDS = ("reel", "promo")
+
+
+def week_plan(cfg: dict) -> dict[str, str]:
+    """{day: kind of post} from [schedule] week; without it, a random carousel on each of [schedule] days."""
+    sched = cfg["schedule"]
+    week = sched.get("week")
+    if week:
+        plan = {d.lower()[:3]: str(k).lower() for d, k in week.items()}
+        bad = {k for k in plan.values() if k not in KINDS}
+        if bad:
+            raise RuntimeError(f"Unknown post kind in [schedule] week: {', '.join(bad)} (one of {', '.join(KINDS)})")
+        return plan
+    return {d.lower()[:3]: "carousel" for d in sched.get("days", WEEKDAYS)}
+
+
 def due_slot(cfg: dict, state: dict, now: Optional[datetime] = None) -> Optional[str]:
     """Return the id of the slot to publish now (e.g. '2026-12-13T15:00'), or None."""
     sched = cfg["schedule"]
     tz = ZoneInfo(sched.get("timezone", "Europe/Rome"))
     local_now = (now or datetime.now(tz)).astimezone(tz)
     max_delay = timedelta(hours=float(sched.get("max_delay_hours", 4)))
-    days = {d.lower()[:3] for d in sched.get("days", WEEKDAYS)}
+    days = set(week_plan(cfg))
     posted = {p["slot"] for p in state.get("posts", [])}
 
     candidates = []
@@ -69,6 +86,19 @@ def due_slot(cfg: dict, state: dict, now: Optional[datetime] = None) -> Optional
             if slot_dt <= local_now < slot_dt + max_delay and slot_id not in posted:
                 candidates.append((slot_dt, slot_id))
     return max(candidates)[1] if candidates else None
+
+
+def slot_kind(cfg: dict, slot: str) -> str:
+    """The kind of post planned for a slot id ('2026-12-13T19:00'): its day in [schedule] week."""
+    day = WEEKDAYS[datetime.strptime(slot[:10], "%Y-%m-%d").weekday()]
+    return week_plan(cfg).get(day, "carousel")
+
+
+def posts_of(state: dict, video: bool) -> dict:
+    """The state with only carousel posts (video=False) or only reel/promo posts (video=True):
+    carousels and reels pick their facts independently, so a reel never uses up a carousel's facts."""
+    posts = [p for p in state.get("posts", []) if (p.get("format") in VIDEO_KINDS) == video]
+    return {**state, "posts": posts}
 
 
 # --- Post selection ------------------------------------------------------------
@@ -226,9 +256,10 @@ def _good(item: dict, state: dict, cfg: dict, fresh: Freshness) -> bool:
     return fresh.n_fresh(item) > 0 and item["id"] not in recent_items(state.get("posts", []), cfg)
 
 
-def pick_mix(eligible: list[dict], cfg: dict, state: dict, fresh: Freshness, rng: random.Random) -> Post:
+def pick_mix(eligible: list[dict], cfg: dict, state: dict, fresh: Freshness, rng: random.Random,
+             n: Optional[int] = None) -> Post:
     """N items from N different scenes (fewer scenes than N: some repeat), one fresh fact each."""
-    n = facts_per_post(cfg)
+    n = n or facts_per_post(cfg)
     by_scene: dict[str, list[dict]] = {}
     for item in _ranked(eligible, cfg, state, fresh, rng):
         by_scene.setdefault(item["scene"], []).append(item)

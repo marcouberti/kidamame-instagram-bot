@@ -1,13 +1,17 @@
 """Command line entry point: python -m bot <command>.
 
 Commands:
-  due [--force]                Is a post due now? Writes due/slot to $GITHUB_OUTPUT.
+  due [--force] [--kind K]     Is a post due now, and of which kind ([schedule] week)?
+                               Writes due/slot/kind to $GITHUB_OUTPUT.
   prepare [--slot S] [--format F] [--item ID] [--scene S]
-                               Pick a format and its animals/plants, render slides + caption into out/.
+                               Pick a post and its animals/plants, render it + caption into out/:
+                               carousel (random format), animal, mix, habitat = slides; reel, promo = video.
                                Without --slot it is a local preview (state untouched).
   publish --base-url URL [--dry-run]
                                Publish out/ to Instagram and record it in state/posted.json.
-  reel [--item ID] [--music F] Prototype: render an animal as a vertical video into out/reel/.
+                               Dry run of a reel: Instagram processes the video, nothing is published.
+  reel [--items IDS] [--facts T] [--music F] [--seed N]
+                               Render 3 animals, one short fact each, as a vertical video into out/reel/.
   promo [--style S] [--hook TEXT] [--music F] [--seed N]
                                Render the app teaser reel (hook, montage, closing card) into out/promo/.
   refresh-token                Print a refreshed long-lived token (reads IG_ACCESS_TOKEN).
@@ -49,8 +53,11 @@ def set_output(**values: str) -> None:
 def cmd_due(args: argparse.Namespace) -> int:
     cfg, state = core.load_config(), core.load_state()
     slot = f"manual-{datetime.now(timezone.utc):%Y%m%dT%H%M%S}" if args.force else core.due_slot(cfg, state)
-    print(f"Due slot: {slot}" if slot else "Nothing to publish now.")
-    set_output(due="true" if slot else "false", slot=slot or "")
+    kind = (args.kind or "").strip().lower()
+    if kind in ("", "auto"):
+        kind = core.slot_kind(cfg, slot) if slot and not args.force else "carousel"
+    print(f"Due slot: {slot} ({kind})" if slot else "Nothing to publish now.")
+    set_output(due="true" if slot else "false", slot=slot or "", kind=kind if slot else "")
     return 0
 
 
@@ -58,7 +65,18 @@ def cmd_prepare(args: argparse.Namespace) -> int:
     from .render import build_caption, build_values, render_carousel
 
     cfg, state, items = core.load_config(), core.load_state(), core.load_items()
-    fmt = args.format
+    fmt = None if args.format in (None, "carousel") else args.format
+    out = core.OUT_DIR
+    if fmt in core.VIDEO_KINDS:
+        if args.item or args.scene:
+            print("--item and --scene work only with carousels", file=sys.stderr)
+            return 1
+        shutil.rmtree(out, ignore_errors=True)
+        out.mkdir(parents=True)
+        record = prepare_video(fmt, cfg, state, items, out)
+        return finish_prepare(record, args, out)
+
+    state = core.posts_of(state, video=False)  # carousels pick their facts ignoring reels
     if args.item:
         if fmt not in (None, "animal"):
             print("--item works only with the animal format", file=sys.stderr)
@@ -77,7 +95,6 @@ def cmd_prepare(args: argparse.Namespace) -> int:
             fmt = "habitat"
         post = core.pick_post(items, cfg, state, fmt=fmt, scene=args.scene)
 
-    out = core.OUT_DIR
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
 
@@ -87,7 +104,6 @@ def cmd_prepare(args: argparse.Namespace) -> int:
     slides = render_carousel(post, cfg, values, out)
 
     record = {
-        "slot": args.slot or "preview",
         "format": post.format,
         "item_ids": [i["id"] for i in post.items],
         "fact_ids": [e.fact["id"] for e in post.entries],
@@ -95,13 +111,67 @@ def cmd_prepare(args: argparse.Namespace) -> int:
         "slides": slides,
         "caption": caption,
     }
+    return finish_prepare(record, args, out)
+
+
+def finish_prepare(record: dict, args: argparse.Namespace, out) -> int:
+    record = {"slot": args.slot or "preview", **record}
     (out / "post.json").write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    (out / "caption.txt").write_text(caption + "\n", encoding="utf-8")
-    print(f"Format: {post.format} | facts: {', '.join(record['fact_ids'])} | slides: {len(slides)} | output: {out}")
+    (out / "caption.txt").write_text(record["caption"] + "\n", encoding="utf-8")
+    media = record.get("video") or f"{len(record['slides'])} slides"
+    print(f"Format: {record['format']} | facts: {', '.join(record['fact_ids']) or '-'} | {media} | output: {out}")
     print("-" * 60)
-    print(caption)
+    print(record["caption"])
     print("-" * 60)
     return 0
+
+
+def least_recent(options: list[str], used: list[str], rng) -> str:
+    """The option used longest ago (never used first); random among ties."""
+    last = {o: -1 for o in options}
+    for n, u in enumerate(used):
+        if u in last:
+            last[u] = n
+    return min(options, key=lambda o: (last[o], rng.random()))
+
+
+def prepare_video(kind: str, cfg: dict, state: dict, items: list[dict], out) -> dict:
+    """Render a reel (3 animals, one short fact each) or the promo reel into out/ (reel.mp4, cover.jpg)."""
+    import random
+
+    from .promo import BUILDERS, make_promo, promo_settings
+    from .reel import make_reel, reel_post
+    from .render import build_caption, build_hashtags, build_values
+
+    rng = random.Random()
+    eligible = core.eligible_items(items, cfg)
+    facts_count = sum(len(i["facts"]) for i in items)
+    reels = core.posts_of(state, video=True)
+    if kind == "reel":
+        mine = {**reels, "posts": [p for p in reels["posts"] if p.get("format") == "reel"]}
+        post = reel_post(eligible, cfg, mine, core.Freshness(eligible, mine, cfg), rng)
+        values = build_values(post, cfg, facts_count)
+        make_reel(post, cfg, values, out, eligible, rng=rng)
+        extra = {}
+        caption = build_caption(post, cfg, values)
+        item_ids, fact_ids, cycle = [i["id"] for i in post.items], [e.fact["id"] for e in post.entries], post.cycle
+    else:
+        promos = [p for p in reels["posts"] if p.get("format") == "promo"]
+        pc = promo_settings(cfg)
+        style = least_recent([s for s in pc["styles"] if s in BUILDERS], [p.get("style") for p in promos], rng)
+        hook = least_recent(pc["hooks"], [p.get("hook") for p in promos], rng)
+        brand = cfg.get("brand", {})
+        values = {"handle": brand.get("handle", ""), "app_name": brand.get("app_name", ""),
+                  "facts_count": str(max(50, facts_count // 50 * 50))}
+        make_promo(cfg, eligible, values, out, rng=rng, hook=hook, style=style)
+        extra = {"style": style, "hook": hook}
+        post = core.Post(format="promo", entries=[], cycle=state.get("cycle", 1))
+        template = (core.ROOT / "template" / "captions" / "promo.txt").read_text(encoding="utf-8")
+        caption = template.format(**values, hashtags=" ".join(build_hashtags(post, cfg))).strip()
+        item_ids, fact_ids, cycle = [], [], state.get("cycle", 1)
+    (out / "soundtrack.wav").unlink(missing_ok=True)
+    return {"format": kind, "item_ids": item_ids, "fact_ids": fact_ids, "cycle": cycle,
+            "video": "reel.mp4", "cover": "cover.jpg", "caption": caption, **extra}
 
 
 def wait_until_reachable(url: str, attempts: int = 6) -> None:
@@ -121,7 +191,9 @@ def cmd_publish(args: argparse.Namespace) -> int:
     if post["slot"] == "preview":
         print("out/ contains a preview, run prepare with --slot first", file=sys.stderr)
         return 1
-    urls = [f"{args.base_url.rstrip('/')}/{name}" for name in post["slides"]]
+    base = args.base_url.rstrip("/")
+    names = [post["video"], post["cover"]] if post.get("video") else post["slides"]
+    urls = [f"{base}/{name}" for name in names]
     for url in urls:
         wait_until_reachable(url)
         print(f"OK {url}")
@@ -136,14 +208,21 @@ def cmd_publish(args: argparse.Namespace) -> int:
     if args.dry_run:
         account = client.account()  # fails here if the token is wrong or reaches no account
         print(f"Token OK: publishes to @{account['username']} (id {account['id']})")
+        if post.get("video"):
+            client.publish_reel(urls[0], post["caption"], urls[1], publish=False)
+            print("Video downloaded and processed by Instagram.")
         print("Dry run: nothing published, state unchanged.")
         return 0
 
-    result = client.publish_images(urls, post["caption"])
+    if post.get("video"):
+        result = client.publish_reel(urls[0], post["caption"], urls[1])
+    else:
+        result = client.publish_images(urls, post["caption"])
     print(f"Published {post['format']} {', '.join(post['item_ids'])}: {result.get('permalink') or result['id']}")
 
     state = core.load_state()
-    state["cycle"] = post["cycle"]
+    if post["format"] not in core.VIDEO_KINDS:  # reels keep their own rounds of facts
+        state["cycle"] = post["cycle"]
     state.setdefault("posts", []).append(
         {
             "slot": post["slot"],
@@ -154,6 +233,7 @@ def cmd_publish(args: argparse.Namespace) -> int:
             "published_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "media_id": result["id"],
             "permalink": result.get("permalink"),
+            **{k: post[k] for k in ("style", "hook") if k in post},
         }
     )
     core.save_state(state)
@@ -164,25 +244,29 @@ def cmd_reel(args: argparse.Namespace) -> int:
     import random
     from pathlib import Path
 
-    from .reel import make_reel
+    from .reel import make_reel, reel_post
     from .render import build_values
 
     cfg, state, items = core.load_config(), core.load_state(), core.load_items()
     eligible = core.eligible_items(items, cfg)
     fresh = core.Freshness(eligible, state, cfg)
-    if args.item:
-        item = next((i for i in eligible if i["id"] == args.item.strip().lower()), None)
-        if not item:
-            print(f"Item not found or not eligible: {args.item}", file=sys.stderr)
+    rng = random.Random(args.seed)
+    chosen = None
+    if args.items:
+        by_id = {i["id"]: i for i in eligible}
+        ids = [x.strip().lower() for x in args.items.split(",") if x.strip()]
+        missing = [x for x in ids if x not in by_id]
+        if missing:
+            print(f"Item not found or not eligible: {', '.join(missing)}", file=sys.stderr)
             return 1
-    else:
-        item = random.choice(eligible)
-    post = core.animal_post(item, cfg, state, fresh)
+        chosen = [by_id[x] for x in ids]
+    post = reel_post(eligible, cfg, state, fresh, rng, chosen)
     facts_count = sum(len(i["facts"]) for i in items)
     values = build_values(post, cfg, facts_count)
     music = Path(args.music) if args.music else None
-    video = make_reel(post, cfg, values, core.OUT_DIR / "reel", music=music)
-    print(f"Item: {item['id']} ({', '.join(e.fact['id'] for e in post.entries)}) | video: {video}")
+    texts = [x.strip() for x in args.facts.split(";")] if args.facts else None
+    video = make_reel(post, cfg, values, core.OUT_DIR / "reel", eligible, music=music, rng=rng, texts=texts)
+    print(f"Facts: {', '.join(e.fact['id'] for e in post.entries)} | video: {video}")
     return 0
 
 
@@ -283,11 +367,13 @@ def main() -> int:
 
     p = sub.add_parser("due")
     p.add_argument("--force", action="store_true")
+    p.add_argument("--kind", help="Kind of post (default/auto: the day's in [schedule] week; carousel with --force)")
     p.set_defaults(func=cmd_due)
 
     p = sub.add_parser("prepare")
     p.add_argument("--slot")
-    p.add_argument("--format", choices=core.FORMATS, help="Post format (default: random, see [formats])")
+    p.add_argument("--format", choices=core.KINDS,
+                   help="carousel (random format, see [formats]; the default), animal, mix, habitat, reel or promo")
     p.add_argument("--item", help="Animal format with this item, e.g. alps/fox")
     p.add_argument("--scene", help="Habitat format with this scene, e.g. Alps")
     p.set_defaults(func=cmd_prepare)
@@ -298,8 +384,13 @@ def main() -> int:
     p.set_defaults(func=cmd_publish)
 
     p = sub.add_parser("reel")
-    p.add_argument("--item", help="Item id, e.g. alps/fox (default: random)")
+    p.add_argument("--items", help="Item ids, comma-separated, e.g. alps/fox,artic/narwhal,savannah/lion "
+                                   "(default: random, from different places)")
+    p.add_argument("--seed", type=int, help="Random seed, to render the same reel again")
     p.add_argument("--music", help="Background audio file (default: the place's ambience, see [scenes.*])")
+    p.add_argument("--facts", help='Short facts to show, separated by ";" (*word* = highlighted), '
+                                   'e.g. "It hears with its *feet*.;..." (default: the facts\' short texts, '
+                                   "else [reel] placeholders)")
     p.set_defaults(func=cmd_reel)
 
     p = sub.add_parser("promo")

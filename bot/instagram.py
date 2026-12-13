@@ -138,7 +138,7 @@ class Instagram:
                 raise InstagramError(f"Container {container_id} {status}: {info.get('status')}")
             if time.time() > deadline:
                 raise InstagramError(f"Container {container_id} not ready after {timeout}s ({status})")
-            time.sleep(5)
+            time.sleep(10 if timeout > 300 else 5)
 
     def publish_images(self, image_urls: list[str], caption: str) -> dict:
         """Publish one image or a carousel (2 to 10 images). Returns {id, permalink}."""
@@ -154,6 +154,24 @@ class Instagram:
                 self.wait_ready(child)
             container = self._create(user_id, media_type="CAROUSEL", children=",".join(children), caption=caption)
         self.wait_ready(container)
+        return self._publish(user_id, container)
+
+    def publish_reel(self, video_url: str, caption: str, cover_url: Optional[str] = None,
+                     publish: bool = True) -> dict:
+        """Publish a reel (mp4 at a public URL), also shown in the feed. Instagram downloads and
+        processes the video first, which can take a few minutes. With publish=False it stops once the
+        video is processed (a check that Instagram accepts it) and returns {id: container id}."""
+        user_id = self.account()["id"]
+        params = {"media_type": "REELS", "video_url": video_url, "caption": caption, "share_to_feed": "true"}
+        if cover_url:
+            params["cover_url"] = cover_url
+        container = self._create(user_id, **params)
+        self.wait_ready(container, timeout=900)
+        if not publish:
+            return {"id": container, "permalink": None}
+        return self._publish(user_id, container)
+
+    def _publish(self, user_id: str, container: str) -> dict:
         media_id = self._call("POST", f"{user_id}/media_publish", creation_id=container)["id"]
         try:
             permalink = self._call("GET", media_id, fields="permalink").get("permalink")

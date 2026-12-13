@@ -46,7 +46,7 @@ def build_values(post: Post, cfg: dict, facts_count: int) -> dict[str, str]:
         mark = KEYCAPS[n] if n < len(KEYCAPS) else f"{n + 1}."
         text = e.fact["text"][lang].strip()
         name = string.capwords(title_of(e.item, cfg).lower())
-        if post.format == "mix":
+        if post.format in ("mix", "reel"):
             text = f"{name} ({scene_name(cfg, e.item['scene'])}): {text}"
         elif post.format == "habitat":
             text = f"{name}: {text}"

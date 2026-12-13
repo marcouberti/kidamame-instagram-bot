@@ -19,8 +19,14 @@ tools/export_facts.py        export dei fatti dal progetto Unity
 ## Come funziona
 
 1. Il workflow `Post to Instagram` parte ogni ora e controlla in `config.toml` se c'è
-   un orario da pubblicare (default: lunedì, mercoledì, venerdì e domenica alle 19:00 ora italiana, ora legale inclusa).
-2. Sceglie a caso il formato del post, con i pesi di `[formats]` in `config.toml`:
+   un orario da pubblicare e cosa pubblicare quel giorno (`[schedule] week`, alle 19:00 ora italiana,
+   ora legale inclusa):
+
+   | lun | mar | mer | gio | ven | sab | dom |
+   |---|---|---|---|---|---|---|
+   | carosello animal | reel | carosello mix | – | carosello habitat | – | reel promo |
+
+2. I caroselli hanno tre formati (con `carousel` nel calendario il formato è a caso, con i pesi di `[formats]`):
    - **animal**: un animale/pianta con 3 dei suoi fatti.
    - **mix**: 3 animali/piante da 3 habitat diversi, un fatto ciascuno ("around the world").
    - **habitat**: 3 animali/piante dello stesso habitat, un fatto ciascuno, con l'illustrazione del luogo
@@ -30,11 +36,18 @@ tools/export_facts.py        export dei fatti dal progetto Unity
    I post animal prendono animali con tutti i fatti ancora nuovi; mix e habitat finiscono prima gli
    animali già usati in parte. Evita anche la scena del post precedente e, per mix e habitat, gli
    animali usciti negli ultimi post.
-3. Genera le slide (JPEG 1080x1350) dal template HTML con Chromium e la caption dal template testuale.
-   Lo sfondo di ogni slide è un tono scuro preso dal bordo basso della sua illustrazione (vedi `[colors]`).
-4. Carica le slide sul branch `media` del repo (un solo commit, sovrascritto ogni volta, così il repo
+   I reel sono video verticali di circa 15 secondi, con sottofondo e il verso di un animale alla fine:
+   - **reel**: 3 animali da 3 habitat diversi, un fatto corto ciascuno (`data/short_facts.json`).
+     I reel hanno i loro giri di fatti, separati da quelli dei caroselli.
+   - **promo**: il teaser dell'app per i genitori (hook, carrellata di illustrazioni, chiusura con l'app).
+     Stile e hook ruotano: esce sempre quello usato meno di recente.
+3. Genera le slide (JPEG 1080x1350) o il video (MP4 1080x1920, con ffmpeg) dai template HTML con Chromium,
+   e la caption dal template testuale. Lo sfondo di ogni slide è un tono scuro preso dal bordo basso
+   della sua illustrazione (vedi `[colors]`).
+4. Carica slide o video sul branch `media` del repo (un solo commit, sovrascritto ogni volta, così il repo
    non cresce) e ottiene gli URL pubblici `raw.githubusercontent.com`.
-5. Pubblica il carosello con l'API ufficiale di Instagram e salva il post in `state/posted.json`.
+5. Pubblica con l'API ufficiale di Instagram e salva il post in `state/posted.json`. Un reel viene prima
+   scaricato ed elaborato da Instagram (qualche minuto), poi pubblicato anche nel feed.
 
 ## Setup (una volta sola)
 
@@ -84,13 +97,15 @@ non serve la revisione dell'app (App Review).
 
 **Actions > Post to Instagram > Run workflow**, con `force` attivo, e nel menu `post` scegli cosa pubblicare:
 
-- `auto`: formato a caso, con le probabilità di `[formats]` in `config.toml` (come i post programmati);
-- `animal`, `mix`, `habitat`: quel formato, con contenuti scelti a caso;
+- `auto`: carosello in un formato a caso, con le probabilità di `[formats]` in `config.toml`;
+- `reel`: reel di 3 animali, un fatto corto ciascuno; `promo`: reel teaser dell'app;
+- `animal`, `mix`, `habitat`: carosello in quel formato, con contenuti scelti a caso;
 - `habitat Alps`, `habitat Amazon`, `habitat Arctic`, `habitat Australia`, `habitat Savannah`, `habitat Sonoran`:
   il formato habitat di quel bioma.
 
 Il campo `item` (es. `alps/fox`) pubblica un animale o una pianta precisa: va usato con `auto` o `animal`.
-Con `dry_run` invece di `force` generi le slide senza pubblicare.
+Con `dry_run` invece di `force` generi slide o video senza pubblicare. Per un reel il dry run fa anche
+scaricare ed elaborare il video a Instagram, senza pubblicarlo: è il modo di provare che lo accetta.
 
 ## Uso in locale
 
@@ -103,8 +118,12 @@ python -m bot prepare                    # anteprima di un post a caso in out/
 python -m bot prepare --format mix       # anteprima di un formato specifico (animal, mix, habitat)
 python -m bot prepare --item alps/fox    # formato animal con un animale specifico
 python -m bot prepare --scene Artic      # formato habitat con una scena specifica
+python -m bot prepare --format reel      # anteprima del post reel del calendario (video + caption in out/)
 python -m bot promo                      # reel promo per i genitori in out/promo/ (stile e hook a caso)
 python -m bot promo --style grid         # stili: classic, grid, wall, tour
+python -m bot reel                       # reel: 3 animali di posti diversi, un fatto corto ciascuno, in out/reel/
+python -m bot reel --items alps/fox,artic/narwhal,savannah/lion   # animali scelti
+python -m bot reel --facts "Primo *fatto*.;Secondo.;Terzo."      # fatti corti scritti a mano
 ```
 
 L'anteprima non modifica lo stato e non pubblica nulla.
@@ -118,14 +137,22 @@ python tools/export_facts.py --unity ../kidamame-discovery-unity
 git add data && git commit -m "Update facts" && git push
 ```
 
+I reel usano una versione corta di ogni fatto, da hook (5–8 parole, una parola `*evidenziata*`), in
+`data/short_facts.json`. Per un fatto nuovo aggiungi lì la sua riga, con lo stesso id del fatto;
+finché manca, il reel usa i segnaposto di `[reel] placeholders` e lo segnala.
+
 ## Personalizzare
 
-- **Frequenza e orari**: `[schedule]` in `config.toml` (`times = ["09:00", "18:00"]` per due post al giorno,
-  `days` per i giorni della settimana).
+- **Calendario e orari**: `[schedule]` in `config.toml`: `week` dice cosa esce in ogni giorno
+  (`carousel`, `animal`, `mix`, `habitat`, `reel`, `promo`; i giorni non elencati niente),
+  `times = ["09:00", "18:00"]` per due post al giorno.
 - **Formati**: `[formats.*]` in `config.toml`. `weight` decide quanto spesso esce ciascuno (0 = mai).
 - **Grafica**: `template/base.html` per le slide comuni, `template/<formato>.html` per le copertine.
   Variabili disponibili e istruzioni sono in testa a `base.html`.
-- **Testo e hashtag**: `template/captions/<formato>.txt` e `[caption]` / `[scenes.*]` in `config.toml`.
+- **Testo e hashtag**: `template/captions/<formato>.txt` (anche `reel.txt` e `promo.txt`) e
+  `[caption]` / `[scenes.*]` in `config.toml`.
+- **Reel**: `[reel]` (fatti, tempi, volumi dell'audio) e `[promo]` (hook, testi, chip) in `config.toml`;
+  sottofondi e versi in `data/music/`.
 - **Lingua**: `language` in `config.toml` (en, it, fr, de, es, pt).
 - **Numero di fatti per post**: `facts_per_post` in `[content]`.
 - **Colore di sfondo**: `[colors]` in `config.toml` (luminosità, saturazione, colore di riserva per le

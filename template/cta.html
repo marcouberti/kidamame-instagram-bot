@@ -1,0 +1,104 @@
+{#-
+  Closing card shared by the promo reel and the fact reel: a tilted wall of illustrations drifting up,
+  the app icon, its name, the tagline, feature chips, "Link in bio" and the site.
+  Included inside the reel's root element; built by promo.cta_context.
+
+  Variables:
+    cta.at        when the card comes in       cta.end      end of the video
+    cta.slide     0 = cut in (after the promo's flash), else seconds of a carousel swipe from the right
+    cta.tagline   words of the line (list of {text, hi, at}, or {br})
+    cta.features  chips, each with .text .at   cta.pill_at  when "Link in bio" pops in
+    cta.tiles     image URLs for the background wall
+    handle, app_name
+  Keyframes and classes are prefixed with cta- so they do not clash with the page's own.
+-#}
+<style>
+  .cta { position: absolute; inset: 0; z-index: 4; background: #2a211b; overflow: hidden; }
+  @keyframes cta-appear { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes cta-enter { from { transform: translateX(100%); } to { transform: translateX(0); } }
+  .cta-wall {
+    position: absolute; left: -260px; top: -300px; width: 1600px;
+    display: grid; grid-template-columns: repeat(6, 1fr); gap: 22px;
+    transform: rotate(-10deg); opacity: .5;
+  }
+  .cta-wall img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 30px; display: block; }
+  @keyframes cta-wall { from { translate: 0 0; } to { translate: 0 -180px; } }
+  .cta-shade {
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse 80% 55% at 50% 46%, rgba(42, 33, 27, .92) 30%, rgba(42, 33, 27, .55) 100%);
+  }
+  .cta-inner {
+    position: absolute; left: 70px; right: 70px; top: 430px; text-align: center;
+    display: flex; flex-direction: column; align-items: center;
+    font-family: "Nunito", sans-serif; color: #fff8eb;
+  }
+  .cta-icon {
+    width: 260px; height: 260px; border-radius: 60px;
+    box-shadow: 0 0 0 14px rgba(255, 255, 255, .14), 0 30px 70px rgba(0, 0, 0, .5);
+  }
+  .cta-app { margin-top: 44px; font-weight: 900; font-size: 38px; letter-spacing: 5px; color: #ffb27a; text-transform: uppercase; }
+  .cta-inner h2 {
+    text-wrap: balance; margin-top: 18px;
+    font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: 100px; line-height: 1; letter-spacing: -1px;
+  }
+  .cta-w { display: inline-block; }
+  .cta-w.hi { color: #ffc84a; }
+  .cta-chips { margin-top: 44px; display: flex; flex-wrap: wrap; justify-content: center; gap: 18px 16px; }
+  .cta-chip {
+    display: inline-flex; align-items: center; gap: 12px;
+    background: rgba(255, 255, 255, .1); border: 2px solid rgba(255, 255, 255, .2);
+    padding: 14px 32px 14px 22px; border-radius: 999px;
+    font-weight: 900; font-size: 42px;
+  }
+  .cta-chip svg { width: 42px; height: 42px; color: #ffc84a; }
+  .cta-pill {
+    margin-top: 56px; display: inline-flex; align-items: center; gap: 20px;
+    background: #ff8a3d; color: #fff; padding: 22px 76px 18px; border-radius: 999px;
+    font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: 70px; line-height: 1.1;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, .35);
+  }
+  .cta-pill svg { width: 58px; height: 58px; margin-top: -4px; }
+  .cta-site { margin-top: 30px; font-weight: 800; font-size: 38px; color: rgba(255, 248, 235, .7); }
+  .cta-site b { color: #fff8eb; }
+  @keyframes cta-pop {
+    from { opacity: 0; transform: translateY(26px) scale(.8); }
+    60% { opacity: 1; transform: translateY(-4px) scale(1.06); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes cta-rise { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
+  @keyframes cta-bounce {
+    from { opacity: 0; transform: scale(.4); }
+    70% { opacity: 1; transform: scale(1.08); }
+    to { opacity: 1; transform: none; }
+  }
+</style>
+{%- set c = cta %}
+{%- set entry = (c.at - c.slide) if c.slide else c.at %}
+<section class="cta" style="{% if c.slide %}animation: cta-enter {{ c.slide }}s cubic-bezier(.6, 0, .3, 1) {{ entry }}s both;{% else %}animation: cta-appear .12s linear {{ c.at }}s both;{% endif %}">
+  <div class="cta-wall" style="animation: cta-wall {{ c.end - entry }}s linear {{ entry }}s both;">
+    {% for src in c.tiles %}<img src="{{ src }}" alt="">{% endfor %}
+  </div>
+  <div class="cta-shade"></div>
+  <div class="cta-inner">
+    <img class="cta-icon" src="assets/app_icon.png" alt=""
+      style="animation: cta-bounce .6s cubic-bezier(.2, 1.5, .4, 1) {{ c.at + 0.1 }}s both;">
+    <div class="cta-app" style="animation: cta-rise .4s ease {{ c.at + 0.4 }}s both;">{{ app_name }}</div>
+    <h2>
+      {%- for w in c.tagline %}{% if w.br %}<br>{% else %}<span class="cta-w{{ ' hi' if w.hi }}" style="animation: cta-pop .45s cubic-bezier(.2, 1.4, .4, 1) {{ w.at }}s both;">{{ w.text }}</span> {% endif %}{% endfor -%}
+    </h2>
+    {% if c.features %}
+    <div class="cta-chips">
+      {% for f in c.features %}
+      <div class="cta-chip" style="animation: cta-pop .45s cubic-bezier(.2, 1.4, .4, 1) {{ f.at }}s both;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>{{ f.text }}
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    <div class="cta-pill" style="animation: cta-bounce .55s cubic-bezier(.2, 1.5, .4, 1) {{ c.pill_at }}s both;">
+      Link in bio
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V6M6 11l6-6 6 6"/></svg>
+    </div>
+    <div class="cta-site" style="animation: cta-rise .4s ease {{ c.pill_at + 0.4 }}s both;">or visit <b>{{ handle }}</b></div>
+  </div>
+</section>

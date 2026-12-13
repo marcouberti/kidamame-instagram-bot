@@ -6,8 +6,12 @@
 timezone = "Europe/Rome"
 # Publishing times (HH:MM, local time). Add more entries for more posts per day.
 times = ["19:00"]
-# Days of the week to publish on: mon, tue, wed, thu, fri, sat, sun.
-days = ["mon", "wed", "fri", "sun"]
+# What to publish on each day of the week (mon, tue, wed, thu, fri, sat, sun; days not listed: nothing):
+#   carousel                 a carousel in a random format (weights in [formats.*] below)
+#   animal, mix, habitat     a carousel in that format
+#   reel                     a reel: 3 animals from different places, one short fact each
+#   promo                    the app teaser reel for parents (style and hook rotate)
+week = { mon = "animal", tue = "reel", wed = "mix", fri = "habitat", sun = "promo" }
 # If GitHub runs late, a slot can still be published up to this many hours after its time.
 max_delay_hours = 4
 
@@ -75,8 +79,8 @@ fallback = "#3a2a1f"    # warm brown, used when the whole illustration is gray/w
 
 # Reels (prototype): an animated carousel of one animal, vertical video.
 [reel]
-# Soundtrack of reels and promo reels (bot/audio.py). Fact reels: the ambience of the animal's place
-# ([scenes.*] ambience below, files in music_dir). Promo reels: a random track from music_dir.
+# Soundtrack of reels and promo reels (bot/audio.py): a random track from music_dir
+# (the ambiences of [scenes.*] below, plus any other file there).
 # Animal sounds: a random file from sounds_dir when the closing card arrives, with a fade-out.
 music_dir = "data/music"
 sounds_dir = "data/music/sounds"
@@ -84,11 +88,18 @@ ambience_level = -20.0    # loudness (LUFS) of the bed
 sound_level = -12.0       # loudness (LUFS) of the animal sound
 sound_max_seconds = 3.5   # longer sounds are cut...
 sound_fade = 1.0          # ...and every sound fades out over its last second
+# Fact reel (python -m bot reel): this many animals/plants from different places, one very short fact each.
+facts = 3
 # Timing, in seconds.
-cover_seconds = 2.8       # cover on screen before the first fact slides in
-words_per_second = 3.6    # reading pace: how long each fact stays on screen
-min_fact_seconds = 5.5
-cta_seconds = 3.2
+words_per_second = 2.6    # reading pace of the big line
+min_fact_seconds = 2.8    # each fact on screen at least this long
+cta_seconds = 4.6         # closing card (shared with the promo reel, texts in [promo])
+# Stand-ins for facts missing from data/short_facts.json. *word* = highlighted.
+placeholders = [
+  "It can hear with its *feet*.",
+  "Its ears work like *air conditioners*.",
+  "It talks in rumbles *we can't hear*.",
+]
 
 [promo]
 # App teaser reel (python -m bot promo): hook -> pitch over an accelerating montage -> closing card.
@@ -138,7 +149,6 @@ ambience = "amazon_ambience.mp3"
 place = "artic/arctic_region"
 name = "Arctic"
 hashtags = ["arctic", "polaranimals"]
-ambience = "artic.mp3"
 
 [scenes.Australia]
 place = "australia/outback"

@@ -1,110 +1,145 @@
-"""Reel: an animated carousel of one animal/plant as a vertical mp4 (1080x1920, H.264 + AAC).
+"""Fact reel: a few animals/plants from different places, one very short fact each, vertical 1080x1920 mp4.
 
-Timeline: cover (on screen from the first frame) -> one scene per fact, sliding in like a carousel,
-each word lighting up at reading pace -> closing card with the app. Soundtrack: the ambience of the
-animal's place and an animal sound (see audio.py). Frames are captured with Chromium (template/reel.html)
-and encoded with ffmpeg.
+Same clean layout as the promo reel: each fact is one short line at the top (words popping in) under the
+animal's name, over the fact's illustration on its sampled color; the illustrations swipe in one after
+the other. Then the closing card shared with the promo (template/cta.html), with an animal sound.
+Soundtrack: a random bed from [reel] music_dir (see audio.py).
+
+Short facts: data/short_facts.json ({"en": {fact id: "short *hook* line"}}), else [reel] placeholders;
+texts given with --facts win over both.
+Frames are captured with Chromium (template/reel.html) and encoded with ffmpeg.
 """
 
 from __future__ import annotations
 
+import json
 import random
-import re
 import subprocess
+from functools import lru_cache
 from pathlib import Path
 from typing import Optional
 
 from .colors import resolve_color
-from .core import ROOT, Post
-from .render import render_html, scene_name, title_of
+from .core import ROOT, Entry, Freshness, Post, pick_mix
+from .render import render_html, title_of
 
 FPS = 30
 DEFAULTS = {
-    "cover_seconds": 2.8,      # cover on screen before the first fact slides in
-    "slide_seconds": 0.55,     # length of a scene transition
-    "words_per_second": 3.6,   # reading pace: how long each fact stays on screen
-    "min_fact_seconds": 5.5,
-    "cta_seconds": 3.2,
+    "facts": 3,                 # animals per reel, one fact (and illustration) each
+    "slide_seconds": 0.45,      # an illustration swiping in
+    "words_per_second": 2.6,    # reading pace of the big line
+    "min_fact_seconds": 2.8,    # each fact on screen at least this long
+    "cta_seconds": 4.6,         # closing card (shared with the promo reel, texts in [promo])
+    # Stand-ins for facts without a short text. *word* = highlighted.
+    "placeholders": [
+        "It can hear with its *feet*.",
+        "Its ears work like *air conditioners*.",
+        "It talks in rumbles *we can't hear*.",
+    ],
 }
 
 
-def word_times(text: str, start: float, duration: float) -> list[dict]:
-    """When each word lights up, spreading `duration` by word length plus pauses after punctuation."""
-    words = text.split()
-    weights = []
-    for w in words:
-        weight = len(re.sub(r"\W", "", w)) + 2
-        if re.search(r"[.!?]$", w):
-            weight += 8
-        elif re.search(r"[,;:]$", w):
-            weight += 4
-        weights.append(weight)
-    total = sum(weights) or 1
-    times, acc = [], 0.0
-    for w, weight in zip(words, weights):
-        times.append({"text": w, "at": round(start + duration * acc / total, 3)})
-        acc += weight
-    return times
+def settings(cfg: dict) -> dict:
+    return {**DEFAULTS, **cfg.get("reel", {})}
 
 
-def build_reel_context(post: Post, cfg: dict, values: dict[str, str], rc: dict) -> dict:
+def reel_post(eligible: list[dict], cfg: dict, state: dict, fresh: Freshness, rng: random.Random,
+              chosen: Optional[list[dict]] = None) -> Post:
+    """`facts` animals/plants from different places (like a mix carousel), one fresh fact each;
+    or the `chosen` items."""
+    if chosen:
+        return Post(format="reel", entries=[Entry(i, fresh.one_fact(i, rng)) for i in chosen], cycle=fresh.round)
+    post = pick_mix(eligible, cfg, state, fresh, rng, n=settings(cfg)["facts"])
+    post.format = "reel"
+    return post
+
+
+SHORT_FACTS = ROOT / "data" / "short_facts.json"
+
+
+@lru_cache(maxsize=1)
+def load_short_facts() -> dict:
+    return json.loads(SHORT_FACTS.read_text(encoding="utf-8")) if SHORT_FACTS.exists() else {}
+
+
+def short_texts(post: Post, cfg: dict, override: Optional[list[str]] = None) -> list[str]:
     lang = cfg.get("content", {}).get("language", "en")
-    colors = cfg.get("colors", {})
-    item = post.cover_item
-    slide = rc["slide_seconds"]
-    cover_end = rc["cover_seconds"]
+    shorts = load_short_facts().get(lang, {})
+    placeholders = settings(cfg)["placeholders"]
+    out = []
+    for n, e in enumerate(post.entries):
+        given = override[n] if override and n < len(override) else None
+        if not given and e.fact["id"] not in shorts:
+            print(f"No short text for {e.fact['id']} in {SHORT_FACTS.name}: using a placeholder")
+        out.append(given or shorts.get(e.fact["id"]) or placeholders[n % len(placeholders)])
+    return out
 
-    facts, t = [], cover_end
-    for number, e in enumerate(post.entries, start=1):
-        text = e.fact["text"][lang].strip()
-        reading = max(rc["min_fact_seconds"], len(text.split()) / rc["words_per_second"])
-        start, end = t, round(t + slide + reading, 2)
+
+def build_reel_context(post: Post, cfg: dict, values: dict[str, str], rc: dict, items: list[dict],
+                       rng: random.Random, texts: list[str]) -> dict:
+    from .promo import Pool, cta_context, promo_settings, words
+
+    colors = cfg.get("colors", {})
+    slide = rc["slide_seconds"]
+    stagger = promo_settings(cfg)["word_stagger"]
+
+    facts, t = [], 0.0
+    for n, (e, text) in enumerate(zip(post.entries, texts)):
+        n_words = len(text.replace("|", "").split())
+        length = max(rc["min_fact_seconds"], 1.2 + n_words / rc["words_per_second"])
+        start, end = t, t + length
         image = ROOT / e.fact["image"]
         facts.append({
-            "number": number,
-            "text": text,
+            "name": title_of(e.item, cfg),
             "image": image.resolve().as_uri(),
             "bg": resolve_color(image, e.fact["id"], colors),
-            "start": round(start, 2),
-            "end": end,
-            "words": word_times(text, start + slide + 0.2, reading * 0.85),
+            "start": round(start, 3),
+            "end": round(end, 3),
+            # The first illustration is there from frame 0; the others swipe in before their text.
+            "enter": round(max(0.0, start - slide), 3) if n else None,
+            "label_at": round(start + 0.1, 3),
+            "words": words(text, start + (0.15 if n == 0 else 0.25), stagger),
         })
         t = end
-    cover = ROOT / item["cover"]
+    cta_at = round(t, 3)
+    duration = round(cta_at + rc["cta_seconds"], 2)
     return {
         "reel": {
-            "title": title_of(item, cfg),
-            "scene_name": scene_name(cfg, item["scene"]),
-            "cover": cover.resolve().as_uri(),
-            "cover_bg": resolve_color(cover, item["id"], colors),
-            "cover_end": cover_end,
             "facts": facts,
-            "cta_at": t,
             "slide": slide,
-            "duration": round(t + slide + rc["cta_seconds"], 2),
+            "cta_at": cta_at,
+            "duration": duration,
         },
+        "cta": cta_context(Pool(items, cfg, rng), promo_settings(cfg), values, cta_at, duration),
         "handle": values["handle"],
         "app_name": values["app_name"],
         "facts_count": values["facts_count"],
     }
 
 
-def make_reel(post: Post, cfg: dict, values: dict[str, str], out_dir: Path,
-              music: Optional[Path] = None, rng: Optional[random.Random] = None) -> Path:
+def make_reel(post: Post, cfg: dict, values: dict[str, str], out_dir: Path, items: list[dict],
+              music: Optional[Path] = None, rng: Optional[random.Random] = None,
+              texts: Optional[list[str]] = None) -> Path:
+    """items: the eligible items, for the closing card's wall of illustrations.
+    texts: short facts to show instead of the facts' own (see short_texts)."""
     from . import audio
 
     rng = rng or random.Random()
-    rc = {**DEFAULTS, **cfg.get("reel", {})}
-    context = build_reel_context(post, cfg, values, rc)
+    rc = settings(cfg)
+    lines = short_texts(post, cfg, texts)
+    context = build_reel_context(post, cfg, values, rc, items, rng, lines)
     r = context["reel"]
-    # Soundtrack: the ambience of the animal's place, an animal sound when the closing card arrives.
-    bed = music or audio.bed_for(cfg, post.cover_item["scene"], rng)
+    # Soundtrack: a random bed (the animals come from different places), an animal sound when the
+    # closing card cuts in.
+    bed = music or audio.bed_for(cfg, None, rng)
     sound = audio.random_sound(cfg, rng)
     soundtrack = audio.build_soundtrack(cfg, out_dir / "soundtrack.wav", r["duration"],
                                         [(bed, 0.0, r["duration"])],
-                                        [(sound, r["cta_at"] + r["slide"])] if sound else [])
-    # Cover image for Instagram: the cover scene after the title bounce.
-    return capture_video("reel.html", context, r["duration"], out_dir, soundtrack, 1.0, cover_at=1.6)
+                                        [(sound, r["cta_at"] - 0.05)] if sound else [])
+    print("Facts: " + " / ".join(l.replace("*", "") for l in lines) + f" | ambience: {bed.name if bed else 'none'}")
+    # Cover image for Instagram: the first fact with its line complete.
+    cover_at = min(r["facts"][0]["end"] - 0.4, 2.2)
+    return capture_video("reel.html", context, r["duration"], out_dir, soundtrack, 1.0, cover_at=cover_at)
 
 
 def capture_video(template_name: str, context: dict, duration: float, out_dir: Path,

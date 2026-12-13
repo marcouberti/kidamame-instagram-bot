@@ -294,6 +294,24 @@ BUILDERS: dict[str, Callable] = {
 
 # ---------------------------------------------------------------------------------------------
 
+def cta_context(pool: "Pool", pc: dict, values: dict[str, str], at: float, end: float, slide: float = 0.0,
+                scene: Optional[str] = None) -> dict:
+    """The closing card (template/cta.html), shared by the promo and the fact reel: content pops in from `at`,
+    over a wall of illustrations (of one place, if given)."""
+    stagger = pc["word_stagger"]
+    return {
+        "at": round(at, 3), "end": round(end, 3), "slide": slide,
+        "tagline": words(pc["tagline"].format(facts=values["facts_count"]), at + 0.55, stagger),
+        "features": [{"text": f, "at": round(at + 1.3 + n * 0.12, 3)} for n, f in enumerate(pc["features"])],
+        "pill_at": round(at + 1.45 + 0.12 * len(pc["features"]), 3),
+        "tiles": [thumb(i["rel"], 260) for i in pool.sample(42, scene)],
+    }
+
+
+def promo_settings(cfg: dict) -> dict:
+    return {**DEFAULTS, **cfg.get("promo", {})}
+
+
 def build_promo_context(cfg: dict, items: list[dict], values: dict[str, str], pc: dict,
                         rng: random.Random, hook: Optional[str] = None, style: Optional[str] = None) -> dict:
     style = style or rng.choice([s for s in pc["styles"] if s in BUILDERS])
@@ -321,13 +339,10 @@ def build_promo_context(cfg: dict, items: list[dict], values: dict[str, str], pc
                 "text_at": round(pc["pitch_at"] + stagger * len(pitch_title.replace("|", "").split()) + 0.15, 3),
                 "end": pc["pitch_end"],
             },
-            "tagline": words(pc["tagline"].format(**fmt), cta_at + 0.55, stagger),
-            "features": [{"text": f, "at": round(cta_at + 1.3 + n * 0.12, 3)} for n, f in enumerate(pc["features"])],
-            "pill_at": round(cta_at + 1.45 + 0.12 * len(pc["features"]), 3),
-            "tiles": [thumb(i["rel"], 260) for i in pool.sample(42)],
             "cta_at": cta_at,
             "duration": round(cta_at + pc["cta_seconds"], 2),
         },
+        "cta": cta_context(pool, pc, values, cta_at, round(cta_at + pc["cta_seconds"], 2)),
         "hook_text": re.sub(r"\*|\s\|", "", hook_text),
         "handle": values["handle"],
         "app_name": values["app_name"],
@@ -339,7 +354,7 @@ def make_promo(cfg: dict, items: list[dict], values: dict[str, str], out_dir: Pa
                music: Optional[Path] = None, rng: Optional[random.Random] = None,
                hook: Optional[str] = None, style: Optional[str] = None) -> tuple[Path, dict]:
     rng = rng or random.Random()
-    pc = {**DEFAULTS, **cfg.get("promo", {})}
+    pc = promo_settings(cfg)
     context = build_promo_context(cfg, items, values, pc, rng, hook, style)
     p = context["promo"]
     duration = p["duration"]

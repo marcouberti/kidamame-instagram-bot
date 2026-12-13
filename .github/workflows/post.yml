@@ -2,8 +2,8 @@ name: Post to Instagram
 
 on:
   schedule:
-    # Every hour: the bot publishes only when a slot in config.toml is due
-    # (default 19:00 Europe/Rome on Mon, Wed, Fri, Sun, daylight saving time handled automatically).
+    # Every hour: the bot publishes only when a slot in config.toml is due, and what [schedule] week
+    # plans for that day (carousel or reel; 19:00 Europe/Rome, daylight saving time handled automatically).
     - cron: "7 * * * *"
   workflow_dispatch:
     inputs:
@@ -16,10 +16,12 @@ on:
         type: boolean
         default: false
       post:
-        description: "What to post: auto = random format (see [formats] in config.toml)"
+        description: "What to post: auto = random carousel format (see [formats] in config.toml)"
         type: choice
         options:
           - auto
+          - reel
+          - promo
           - animal
           - mix
           - habitat
@@ -45,7 +47,7 @@ permissions:
 jobs:
   post:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
         with:
@@ -59,7 +61,12 @@ jobs:
 
       - name: Check schedule
         id: due
-        run: python -m bot due ${{ (inputs.force || inputs.dry_run) && '--force' || '' }}
+        env:
+          POST: ${{ inputs.post }}
+        run: |
+          # Scheduled runs have no inputs: the kind of post is the day's in [schedule] week.
+          kind="${POST%% *}"   # "habitat Alps" -> habitat
+          python -m bot due ${{ (inputs.force || inputs.dry_run) && '--force' || '' }} --kind "${kind:-auto}"
 
       - name: Install dependencies
         if: steps.due.outputs.due == 'true'
@@ -67,36 +74,38 @@ jobs:
           pip install -r requirements.txt
           python -m playwright install --with-deps chromium
 
-      - name: Render carousel
+      - name: Install ffmpeg
+        if: steps.due.outputs.due == 'true' && (steps.due.outputs.kind == 'reel' || steps.due.outputs.kind == 'promo')
+        run: which ffmpeg || (sudo apt-get update -q && sudo apt-get install -yq ffmpeg)
+
+      - name: Render post
         if: steps.due.outputs.due == 'true'
         env:
           SLOT: ${{ steps.due.outputs.slot }}
+          KIND: ${{ steps.due.outputs.kind }}
           POST: ${{ inputs.post }}
           ITEM: ${{ inputs.item }}
         run: |
-          # Scheduled runs have no inputs: POST is empty and the format is random.
-          args=()
+          args=(--format "${KIND}")
           case "${POST}" in
-            ""|auto) ;;
-            animal|mix|habitat) args+=(--format "${POST}") ;;
             "habitat Arctic") args+=(--scene Artic) ;;   # the scene is spelled "Artic" in the app data
             "habitat "*) args+=(--scene "${POST#habitat }") ;;
-            *) echo "Unknown post option: ${POST}" >&2; exit 1 ;;
           esac
           if [ -n "${ITEM}" ]; then args+=(--item "${ITEM}"); fi
           python -m bot prepare --slot "${SLOT}" "${args[@]}"
 
-      - name: Upload slides to the media branch
+      - name: Upload media to the media branch
         id: media
         if: steps.due.outputs.due == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           # Single-commit orphan branch, force-pushed every time: history does not grow.
-          mkdir /tmp/media && cp out/*.jpg /tmp/media/ && cd /tmp/media
+          mkdir /tmp/media && cp out/*.jpg /tmp/media/ && cp out/*.mp4 /tmp/media/ 2>/dev/null || true
+          cd /tmp/media
           git init -q -b media
           git -c user.name="kidamame-bot" -c user.email="bot@users.noreply.github.com" add . 
-          git -c user.name="kidamame-bot" -c user.email="bot@users.noreply.github.com" commit -qm "Slides ${{ steps.due.outputs.slot }}"
+          git -c user.name="kidamame-bot" -c user.email="bot@users.noreply.github.com" commit -qm "Media ${{ steps.due.outputs.slot }}"
           git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" media
           echo "base_url=https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 

@@ -1,0 +1,9 @@
+{n_facts} wild facts from around the world 🌍 Which one surprised you most?
+
+{facts}
+
+🔖 Save it and share it with a curious kid!
+
+🔎 Find the {names_lower}, plus hundreds more animals and plants, in {app_name}: the nature discovery app for curious kids. Link in bio!
+
+{hashtags}
