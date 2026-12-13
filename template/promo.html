@@ -5,10 +5,10 @@
 
   Captured frame by frame: the bot pauses every animation and seeks it to the frame time,
   so all motion must be CSS animations (no JavaScript timers). Times are in seconds.
-  A montage image is visible only while its animation runs (fill-mode none): start -> end.
 
   Variables:
-    promo.images        montage, each with .src .bg ("r, g, b") .start .end
+    promo.style         montage style: template/promo/<style>.html draws it from promo.data,
+                        promo.css holds its generated keyframes (see bot/promo.py)
     promo.montage_end   when the montage stops and the closing card comes in (= promo.cta_at)
     promo.hook          .words (list of {text, hi, at}, or {br} for a line break) .end
     promo.pitch         .title (words) .text .text_at .end
@@ -38,16 +38,13 @@
     font-family: "Nunito", sans-serif; color: var(--ink);
   }
 
-  /* Montage: one full-screen frame per illustration, its sampled color behind it. */
-  .frame { position: absolute; inset: 0; opacity: 0; }
-  .frame .art {
-    position: absolute; left: 0; top: 400px; width: 1080px; height: 1400px;
-    -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 20%, #000 82%, transparent 100%);
-    mask-image: linear-gradient(180deg, transparent 0%, #000 20%, #000 82%, transparent 100%);
+  /* Montage layer: its own stacking context, so a style's z-indexes stay below the text. */
+  .montage { position: absolute; inset: 0; overflow: hidden; isolation: isolate; z-index: 0; }
+  .scrim-top {
+    position: absolute; left: 0; right: 0; top: 0; height: 820px; z-index: 1; pointer-events: none;
+    background: linear-gradient(180deg, rgba(20, 14, 10, .72) 0%, rgba(20, 14, 10, .5) 45%, rgba(20, 14, 10, 0) 100%);
   }
-  .frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  @keyframes show { from { opacity: 1; } to { opacity: 1; } }
-  @keyframes drift { from { transform: scale(1.0); } to { transform: scale(1.07); } }
+  .line { z-index: 2; }
 
   /* Text lines in the top band: words pop in one by one, the whole line fades out at its end. */
   .line {
@@ -121,13 +118,11 @@
 <body>
 <div class="reel">
   {% set p = promo %}
-  {% for img in p.images %}
-  <div class="frame" style="background: rgb({{ img.bg }});
-    animation: show {{ '%.3f' | format(img.end - img.start) }}s linear {{ '%.3f' | format(img.start) }}s;">
-    <div class="art"><img src="{{ img.src }}" alt=""
-      style="animation: drift {{ '%.3f' | format(img.end - img.start) }}s linear {{ '%.3f' | format(img.start) }}s both;"></div>
+  <div class="montage">
+    <style>{{ p.css | safe }}</style>
+    {% include "promo/" ~ p.style ~ ".html" %}
   </div>
-  {% endfor %}
+  {% if p.style != "classic" %}<div class="scrim-top"></div>{% endif %}
 
   <div class="line" style="animation: out .3s ease {{ p.hook.end }}s both;">
     <div class="big">

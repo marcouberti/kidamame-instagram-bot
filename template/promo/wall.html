@@ -1,0 +1,17 @@
+{#- Style "wall": a huge tilted wall of illustrations; the camera glides over it, speeds up a lot,
+    then pulls far back to show the whole wall. Camera keyframes: style_wall in bot/promo.py. -#}
+<style>
+  .wall-bg { position: absolute; inset: 0; background: radial-gradient(circle at 50% 55%, #3b2a1f 0%, #18120e 75%); }
+  .camera { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+  .wtile {
+    position: absolute; overflow: hidden; border-radius: 26px; background: #2a211b;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, .4);
+  }
+  .wtile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+</style>
+<div class="wall-bg"></div>
+<div class="camera" style="width: {{ p.data.width }}px; height: {{ p.data.height }}px; {{ p.data.anim }}">
+  {% for t in p.data.tiles %}
+  <div class="wtile" style="left: {{ t.x }}px; top: {{ t.y }}px; width: {{ p.data.tile }}px; height: {{ p.data.tile }}px;"><img src="{{ t.src }}" alt=""></div>
+  {% endfor %}
+</div>

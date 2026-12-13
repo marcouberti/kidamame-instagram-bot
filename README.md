@@ -103,6 +103,8 @@ python -m bot prepare                    # anteprima di un post a caso in out/
 python -m bot prepare --format mix       # anteprima di un formato specifico (animal, mix, habitat)
 python -m bot prepare --item alps/fox    # formato animal con un animale specifico
 python -m bot prepare --scene Artic      # formato habitat con una scena specifica
+python -m bot promo                      # reel promo per i genitori in out/promo/ (stile e hook a caso)
+python -m bot promo --style grid         # stili: classic, grid, wall, tour
 ```
 
 L'anteprima non modifica lo stato e non pubblica nulla.

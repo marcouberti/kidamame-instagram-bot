@@ -1,0 +1,15 @@
+{#- Style "grid": one illustration fills the screen, then the camera slowly pulls back to a huge grid of
+    illustrations that always covers the screen. Camera keyframes: style_grid in bot/promo.py. -#}
+<style>
+  .grid-bg { position: absolute; inset: 0; background: #1e1611; }
+  .pull { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; background: #1e1611; }
+  .gtile { position: absolute; overflow: hidden; background: #2a211b; }
+  .gtile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+</style>
+<div class="grid-bg"></div>
+<div class="pull" style="width: {{ p.data.width }}px; height: {{ p.data.height }}px; {{ p.data.anim }}">
+  {% for t in p.data.tiles %}
+  <div class="gtile" style="left: {{ t.x }}px; top: {{ t.y }}px; width: {{ p.data.tile }}px; height: {{ p.data.tile }}px;
+    border-radius: {{ p.data.radius }}px;"><img src="{{ t.src }}" alt=""></div>
+  {% endfor %}
+</div>

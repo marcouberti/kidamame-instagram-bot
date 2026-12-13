@@ -4,3 +4,4 @@ __pycache__/
 out/
 template/.render*.html
 .DS_Store
+.cache/
