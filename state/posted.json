@@ -1,4 +1,23 @@
 {
   "cycle": 1,
-  "posts": []
+  "posts": [
+    {
+      "slot": "manual-20261213T194718",
+      "format": "reel",
+      "item_ids": [
+        "australia/emu",
+        "amazon/capybara",
+        "savannah/crocodile"
+      ],
+      "fact_ids": [
+        "australia/emu/1",
+        "amazon/capybara/1",
+        "savannah/crocodile/3"
+      ],
+      "cycle": 1,
+      "published_at": "2026-12-13T19:49:25+00:00",
+      "media_id": "18107032934561511",
+      "permalink": "https://www.instagram.com/reel/Dg5qpcmysKj/"
+    }
+  ]
 }
