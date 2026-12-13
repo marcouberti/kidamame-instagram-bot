@@ -10,6 +10,7 @@ Commands:
   reel [--item ID] [--music F] Prototype: render an animal as a vertical video into out/reel/.
   refresh-token                Print a refreshed long-lived token (reads IG_ACCESS_TOKEN).
   check-token                  Check IG_ACCESS_TOKEN: length, prefix and the account it publishes to.
+  merge-state FILE             Add to state/posted.json the posts of FILE it does not have yet (by slot).
 """
 
 from __future__ import annotations
@@ -238,6 +239,19 @@ def cmd_check_token(_: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_merge_state(args: argparse.Namespace) -> int:
+    mine = json.loads(open(args.file, encoding="utf-8").read())
+    state = core.load_state()
+    known = {p["slot"] for p in state.get("posts", [])}
+    new = [p for p in mine.get("posts", []) if p["slot"] not in known]
+    state.setdefault("posts", []).extend(new)
+    state["posts"].sort(key=lambda p: p.get("published_at") or "")
+    state["cycle"] = max(state.get("cycle", 1), mine.get("cycle", 1))
+    core.save_state(state)
+    print(f"Merged {len(new)} post(s) into state/posted.json")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(prog="python -m bot", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -269,6 +283,10 @@ def main() -> int:
 
     p = sub.add_parser("check-token")
     p.set_defaults(func=cmd_check_token)
+
+    p = sub.add_parser("merge-state")
+    p.add_argument("file", help="A posted.json with the posts to add")
+    p.set_defaults(func=cmd_merge_state)
 
     args = parser.parse_args()
     return args.func(args)

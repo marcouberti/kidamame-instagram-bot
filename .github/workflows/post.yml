@@ -38,6 +38,10 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The branch as it is now, not the commit it was at when the run was queued:
+          # a queued run must see the posts published by the runs before it.
+          ref: ${{ github.ref }}
 
       - uses: actions/setup-python@v5
         with:
@@ -82,8 +86,17 @@ jobs:
         run: |
           git config user.name "kidamame-bot"
           git config user.email "bot@users.noreply.github.com"
-          git add state/posted.json
-          git diff --cached --quiet && exit 0
-          git commit -m "Posted $(python -c "import json;p=json.load(open('out/post.json'));print(p['format'], ', '.join(p['item_ids']))")"
-          git pull --rebase -q
-          git push
+          cp state/posted.json /tmp/posted.json
+          MSG="Posted $(python -c "import json;p=json.load(open('out/post.json'));print(p['format'], ', '.join(p['item_ids']))")"
+          # Re-apply our posts on top of the latest main, so concurrent pushes never conflict.
+          for attempt in 1 2 3 4 5; do
+            git fetch -q origin "${GITHUB_REF_NAME}"
+            git reset -q --hard "origin/${GITHUB_REF_NAME}"
+            python -m bot merge-state /tmp/posted.json
+            git add state/posted.json
+            git diff --cached --quiet && exit 0
+            git commit -qm "${MSG}"
+            git push -q origin "HEAD:${GITHUB_REF_NAME}" && exit 0
+            sleep $((attempt * 5))
+          done
+          exit 1

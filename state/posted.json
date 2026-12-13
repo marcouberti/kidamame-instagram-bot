@@ -34,6 +34,21 @@
       "published_at": "2026-12-13T10:31:57+00:00",
       "media_id": "18221169658360333",
       "permalink": "https://www.instagram.com/p/Dg4q6yCGHDj/"
+    },
+    {
+      "slot": "manual-20261213-recovered",
+      "format": "animal",
+      "item_ids": [
+        "savannah/bug"
+      ],
+      "fact_ids": [
+        "savannah/bug/1",
+        "savannah/bug/2",
+        "savannah/bug/3"
+      ],
+      "cycle": 1,
+      "published_at": "2026-12-13T10:35:00+00:00",
+      "note": "recovered by hand: published, but Save state failed (merge conflict); time approximate"
     }
   ]
 }
