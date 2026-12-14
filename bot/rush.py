@@ -4,7 +4,7 @@ Same layout as the fact reel (template/reel.html): each animal's name and a very
 over the fact's illustration, the illustrations swiping in one after the other, then the closing card.
 The first animals stay on screen as long as the fact reel's, long enough to read the line; then each one
 is shorter than the one before, faster and faster: the last ones flash by in a few frames (nobody reads
-them, it is the rush that counts; the caption lists every fact).
+them, it is the rush that counts). The caption speaks to parents, like the promo's.
 
 Length of animal i (x = i / (count - 1), from 0 to 1): its reading time (as in the fact reel) times
 (last_seconds / reading time) ** (x ** curve). curve 1 = plain exponential; above 1, the first ones keep
@@ -17,7 +17,6 @@ things). Soundtrack: [rush] mix (see audio.py), an animal sound on the closing c
 from __future__ import annotations
 
 import random
-import string
 from pathlib import Path
 from typing import Optional
 
@@ -144,15 +143,6 @@ def build_rush_context(post: Post, cfg: dict, values: dict[str, str], wall: list
         "app_name": values["app_name"],
         "facts_count": values["facts_count"],
     }
-
-
-def caption_facts(post: Post, cfg: dict) -> str:
-    """Every animal with its short fact, numbered: for the ones that were too fast to read."""
-    lines = []
-    for n, e in enumerate(post.entries, start=1):
-        name = string.capwords(title_of(e.item, cfg).lower())
-        lines.append(f"{n}. {name}: {short_text(e, cfg).replace('*', '').replace('| ', '')}")
-    return "\n".join(lines)
 
 
 def make_rush(post: Post, cfg: dict, values: dict[str, str], out_dir: Path, wall: list[dict],

@@ -1,9 +1,12 @@
-{n} wild facts, faster and faster 🌍 Too quick? Here they all are 👇
+From the Alps to the Amazon: {n} of the animals your kid can meet in {app_name} 🌍
 
-{facts_list}
+A calm nature app for curious kids, with {facts_count}+ wild facts about animals and plants, beautiful illustrations and real animal sounds.
 
-🔖 Save it and share it with a curious kid!
+✅ No ads
+✅ No tracking
+✅ Works offline, perfect for flights and road trips
+✅ Low stimulation: screen time that stays calm
 
-🔎 Meet them all, with {facts_count}+ wild facts, in {app_name}: the nature discovery app for curious kids. Link in bio!
+👉 Link in bio · {handle}
 
 {hashtags}

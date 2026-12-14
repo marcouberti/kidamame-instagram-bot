@@ -49,7 +49,7 @@ tools/export_facts.py        exports the facts from the Unity project
    - **promo**: the app teaser for parents (hook, montage of illustrations, closing card with the app).
      Style and hook rotate: the least recently used one goes out.
    - **rush**: the fact reel with 20 animals, faster and faster: the first ones stay long enough to read
-     their line, the last ones flash by in a few frames; the caption lists every fact. Only animals
+     their line, the last ones flash by in a few frames; the caption speaks to parents. Only animals
      (`[rush] skip` leaves out plants, places and things).
 3. It renders the slides (JPEG 1080x1350) or the video (MP4 1080x1920, with ffmpeg) from the HTML templates
    with Chromium, and the caption from its text template. Each slide's background is a dark tone taken

@@ -452,13 +452,13 @@ def cmd_promo(args: argparse.Namespace) -> int:
 
 
 def rush_caption(post, cfg: dict, values: dict) -> str:
-    """template/captions/rush.txt: every animal with its short fact, numbered."""
+    """template/captions/rush.txt: for parents, like the promo's (and the promo's hashtags)."""
     from .render import build_hashtags
-    from .rush import caption_facts
 
     template = (core.ROOT / "template" / "captions" / "rush.txt").read_text(encoding="utf-8")
-    return template.format(**values, n=len(post.entries), facts_list=caption_facts(post, cfg),
-                           hashtags=" ".join(build_hashtags(post, cfg))).strip()
+    no_subjects = core.Post(format="rush", entries=[], cycle=post.cycle)
+    return template.format(**values, n=len(post.entries),
+                           hashtags=" ".join(build_hashtags(no_subjects, cfg))).strip()
 
 
 def cmd_rush(args: argparse.Namespace) -> int:
