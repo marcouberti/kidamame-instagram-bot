@@ -156,6 +156,57 @@
       "song": "Forest Watchers_2.mp3",
       "facebook_id": "1701670694842112",
       "facebook_permalink": "https://www.facebook.com/reel/1701670694842112"
+    },
+    {
+      "slot": "manual-20261214T224243",
+      "format": "promo",
+      "item_ids": [],
+      "fact_ids": [],
+      "cycle": 1,
+      "published_at": "2026-12-14T22:43:59+00:00",
+      "style": "grid",
+      "hook": "No ads. No noise. | Just *nature*.",
+      "audio": "music",
+      "song": "home_theme.mp3",
+      "facebook_id": "1672822534542114",
+      "facebook_permalink": "https://www.facebook.com/reel/1672822534542114",
+      "facebook_story_id": "2403306400403890"
+    },
+    {
+      "slot": "manual-20261214T225040",
+      "format": "habitat",
+      "item_ids": [
+        "savannah/zebra",
+        "savannah/gazelle",
+        "savannah/lion"
+      ],
+      "fact_ids": [
+        "savannah/zebra/2",
+        "savannah/gazelle/1",
+        "savannah/lion/1"
+      ],
+      "cycle": 1,
+      "published_at": "2026-12-14T22:51:24+00:00",
+      "facebook_id": "757871487405215_122189832764967988",
+      "facebook_permalink": "https://www.facebook.com/122189790002967988/posts/122189832764967988",
+      "facebook_story_id": "1466996592214891"
+    },
+    {
+      "slot": "manual-20261214T225150",
+      "format": "animal",
+      "item_ids": [
+        "sonoran/ocotillo"
+      ],
+      "fact_ids": [
+        "sonoran/ocotillo/1",
+        "sonoran/ocotillo/2",
+        "sonoran/ocotillo/3"
+      ],
+      "cycle": 1,
+      "published_at": "2026-12-14T22:52:20+00:00",
+      "facebook_id": "757871487405215_122189833580967988",
+      "facebook_permalink": "https://www.facebook.com/122189790002967988/posts/122189833580967988",
+      "facebook_story_id": "1625141172985301"
     }
   ]
 }
