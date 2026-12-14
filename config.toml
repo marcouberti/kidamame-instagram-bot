@@ -99,6 +99,8 @@ sound_max_seconds = 3.5   # longer sounds are cut...
 sound_fade = 1.0          # ...and every sound fades out over its last second
 # Fact reel (python -m bot reel): this many animals/plants from different places, one very short fact each.
 facts = 3
+# Illustrations of the fact reel: "fact" = each fact's own, "cover" = the animal's main illustration.
+images = "fact"
 # Timing, in seconds.
 words_per_second = 2.6    # reading pace of the big line
 min_fact_seconds = 2.8    # each fact on screen at least this long

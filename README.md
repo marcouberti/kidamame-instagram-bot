@@ -202,6 +202,8 @@ python -m bot reel                       # reel: 3 animals from different places
 python -m bot reel --items alps/fox,artic/narwhal,savannah/lion   # chosen animals
 python -m bot reel --facts "First *fact*.;Second.;Third."         # short facts written by hand
 python -m bot reel --mix music           # audio: ambience, music (song + ambience) or music_only
+python -m bot reel --song "Forest Watchers_2" --sound lion_1 --images cover   # chosen song, final sound,
+                                         # and the animals' main illustrations instead of the facts' ones
 python -m bot promo --mix ambience       # same for the promo
 ```
 

@@ -10,7 +10,7 @@ Commands:
   publish [--base-url URL] [--to auto|both|instagram|facebook] [--dry-run]
                                Publish out/ to Instagram and the Facebook Page, record it in state/posted.json.
                                Dry run: checks the tokens; for a reel Instagram also processes the video.
-  reel [--items IDS] [--facts T] [--music F] [--seed N]
+  reel [--items IDS] [--facts T] [--song S] [--sound S] [--mix M] [--images fact|cover] [--seed N]
                                Render 3 animals, one short fact each, as a vertical video into out/reel/.
   promo [--style S] [--hook TEXT] [--music F] [--seed N]
                                Render the app teaser reel (hook, montage, closing card) into out/promo/.
@@ -324,6 +324,25 @@ def cmd_publish(args: argparse.Namespace) -> int:
     return 1 if failed else 0
 
 
+def audio_file(name, folder_key: str = "songs_dir"):
+    """--song / --sound: a file name in [reel] songs_dir / sounds_dir (with or without extension,
+    e.g. "Forest Watchers_2", "lion_1") or a path."""
+    if not name:
+        return None
+    from pathlib import Path
+
+    from .audio import settings, tracks
+
+    path = Path(name)
+    if path.exists():
+        return path
+    files = tracks(core.ROOT / settings(core.load_config())[folder_key])
+    found = [p for p in files if name.lower() in (p.name.lower(), p.stem.lower())]
+    if not found:
+        raise SystemExit(f"Not found: {name} (available: {', '.join(p.name for p in files)})")
+    return found[0]
+
+
 def cmd_reel(args: argparse.Namespace) -> int:
     import random
     from pathlib import Path
@@ -350,7 +369,8 @@ def cmd_reel(args: argparse.Namespace) -> int:
     music = Path(args.music) if args.music else None
     texts = [x.strip() for x in args.facts.split(";")] if args.facts else None
     video, _ = make_reel(post, cfg, values, core.OUT_DIR / "reel", eligible, music=music, rng=rng,
-                         texts=texts, mix=args.mix)
+                         texts=texts, mix=args.mix or ("music" if args.song else None), song=audio_file(args.song),
+                         sound=audio_file(args.sound, "sounds_dir"), images=args.images)
     print(f"Facts: {', '.join(e.fact['id'] for e in post.entries)} | video: {video}")
     return 0
 
@@ -372,7 +392,9 @@ def cmd_promo(args: argparse.Namespace) -> int:
     rng = random.Random(args.seed)
     music = Path(args.music) if args.music else None
     video, _ = make_promo(cfg, core.eligible_items(items, cfg), values, core.OUT_DIR / "promo",
-                          music=music, rng=rng, hook=args.hook, style=args.style, mix=args.mix)
+                          music=music, rng=rng, hook=args.hook, style=args.style,
+                          mix=args.mix or ("music" if args.song else None), song=audio_file(args.song),
+                          sound=audio_file(args.sound, "sounds_dir"))
     print(f"Video: {video}")
     return 0
 
@@ -513,9 +535,13 @@ def main() -> int:
     p.add_argument("--facts", help='Short facts to show, separated by ";" (*word* = highlighted), '
                                    'e.g. "It hears with its *feet*.;..." (default: the facts\' short texts, '
                                    "else [reel] placeholders)")
+    p.add_argument("--song", help='A song from [reel] songs_dir, e.g. "Forest Watchers_2" (implies --mix music)')
+    p.add_argument("--sound", help='The animal sound at the end, from [reel] sounds_dir, e.g. "lion_1" (default: random)')
     p.add_argument("--mix", choices=("ambience", "music", "music_only"),
                    help="Audio: nature ambience, a song with the ambience under it, or the song only "
                         "(default: [reel] mix)")
+    p.add_argument("--images", choices=("fact", "cover"),
+                   help="Illustrations: each fact's own, or the animal's main one (default: [reel] images)")
     p.set_defaults(func=cmd_reel)
 
     p = sub.add_parser("promo")
@@ -523,6 +549,8 @@ def main() -> int:
     p.add_argument("--music", help="Background audio file (default: a random track from [reel] music_dir)")
     p.add_argument("--seed", type=int, help="Random seed, to render the same reel again")
     p.add_argument("--style", help="Montage style: classic, grid, wall, tour (default: random)")
+    p.add_argument("--song", help='A song from [reel] songs_dir, e.g. "Forest Watchers_2" (implies --mix music)')
+    p.add_argument("--sound", help='The animal sound at the end, from [reel] sounds_dir, e.g. "lion_1" (default: random)')
     p.add_argument("--mix", choices=("ambience", "music", "music_only"),
                    help="Audio: nature ambience, a song with the ambience under it, or the song only "
                         "(default: [promo] mix)")

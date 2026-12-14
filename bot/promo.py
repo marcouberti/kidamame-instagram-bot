@@ -353,7 +353,8 @@ def build_promo_context(cfg: dict, items: list[dict], values: dict[str, str], pc
 def make_promo(cfg: dict, items: list[dict], values: dict[str, str], out_dir: Path,
                music: Optional[Path] = None, rng: Optional[random.Random] = None,
                hook: Optional[str] = None, style: Optional[str] = None,
-               mix: Optional[str] = None) -> tuple[Path, dict]:
+               mix: Optional[str] = None, song: Optional[Path] = None,
+               sound: Optional[Path] = None) -> tuple[Path, dict]:
     """mix: ambience, music or music_only (default: [promo] mix; see audio.py). music: the ambience file.
     Returns (video path, context); context["audio"] is the audio plan."""
     rng = rng or random.Random()
@@ -364,8 +365,8 @@ def make_promo(cfg: dict, items: list[dict], values: dict[str, str], out_dir: Pa
 
     # Soundtrack: one song and/or random ambience for every style (tour too), and an animal sound
     # when the montage stops and the app appears.
-    plan = audio.plan(cfg, mix or audio.configured_mix(cfg, "promo"), duration, rng, bed=music)
-    sound = audio.random_sound(cfg, rng)
+    plan = audio.plan(cfg, mix or audio.configured_mix(cfg, "promo"), duration, rng, bed=music, song=song)
+    sound = sound or audio.random_sound(cfg, rng)
     soundtrack = audio.build_soundtrack(cfg, out_dir / "soundtrack.wav", duration, plan.beds,
                                         [(sound, p["montage_end"] - 0.05)] if sound else [])
     context["audio"] = plan

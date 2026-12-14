@@ -93,14 +93,14 @@ def random_song(cfg: dict, rng: random.Random) -> Optional[Path]:
 
 
 def plan(cfg: dict, mix: str, duration: float, rng: random.Random,
-         bed: Optional[Path] = None) -> Plan:
-    """The beds of a reel for a mix. bed: a file to use as the ambience (e.g. --music). A mix with a song
-    falls back to the ambience alone when songs_dir is empty."""
+         bed: Optional[Path] = None, song: Optional[Path] = None) -> Plan:
+    """The beds of a reel for a mix. bed: a file to use as the ambience (e.g. --music); song: the song
+    (e.g. --song). A mix with a song falls back to the ambience alone when songs_dir is empty."""
     st = settings(cfg)
     if mix not in MIXES:
         mix = rng.choice(["ambience", "music"])
     ambience = bed or bed_for(cfg, None, rng)
-    song = random_song(cfg, rng) if mix != "ambience" else None
+    song = (song or random_song(cfg, rng)) if mix != "ambience" else None
     if not song:
         return Plan("ambience", [Bed(ambience, 0.0, duration)] if ambience else [])
     beds = [Bed(song, 0.0, duration, level=st["music_level"], offset=lead_in(song), duck=True)]

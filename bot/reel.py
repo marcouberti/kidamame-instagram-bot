@@ -76,7 +76,8 @@ def short_texts(post: Post, cfg: dict, override: Optional[list[str]] = None) -> 
 
 
 def build_reel_context(post: Post, cfg: dict, values: dict[str, str], rc: dict, items: list[dict],
-                       rng: random.Random, texts: list[str]) -> dict:
+                       rng: random.Random, texts: list[str], images: str = "fact") -> dict:
+    """images: "fact" = each fact's own illustration, "cover" = the animal's main illustration."""
     from .promo import Pool, cta_context, promo_settings, words
 
     colors = cfg.get("colors", {})
@@ -88,11 +89,12 @@ def build_reel_context(post: Post, cfg: dict, values: dict[str, str], rc: dict, 
         n_words = len(text.replace("|", "").split())
         length = max(rc["min_fact_seconds"], 1.2 + n_words / rc["words_per_second"])
         start, end = t, t + length
-        image = ROOT / e.fact["image"]
+        use_cover = images == "cover" and e.item.get("cover")
+        image = ROOT / (e.item["cover"] if use_cover else e.fact["image"])
         facts.append({
             "name": title_of(e.item, cfg),
             "image": image.resolve().as_uri(),
-            "bg": resolve_color(image, e.fact["id"], colors),
+            "bg": resolve_color(image, e.item["id"] if use_cover else e.fact["id"], colors),
             "start": round(start, 3),
             "end": round(end, 3),
             # The first illustration is there from frame 0; the others swipe in before their text.
@@ -119,7 +121,8 @@ def build_reel_context(post: Post, cfg: dict, values: dict[str, str], rc: dict, 
 
 def make_reel(post: Post, cfg: dict, values: dict[str, str], out_dir: Path, items: list[dict],
               music: Optional[Path] = None, rng: Optional[random.Random] = None,
-              texts: Optional[list[str]] = None, mix: Optional[str] = None):
+              texts: Optional[list[str]] = None, mix: Optional[str] = None, song: Optional[Path] = None,
+              sound: Optional[Path] = None, images: Optional[str] = None):
     """items: the eligible items, for the closing card's wall of illustrations.
     texts: short facts to show instead of the facts' own (see short_texts).
     mix: ambience, music or music_only (default: [reel] mix; see audio.py). music: the ambience file.
@@ -129,12 +132,12 @@ def make_reel(post: Post, cfg: dict, values: dict[str, str], out_dir: Path, item
     rng = rng or random.Random()
     rc = settings(cfg)
     lines = short_texts(post, cfg, texts)
-    context = build_reel_context(post, cfg, values, rc, items, rng, lines)
+    context = build_reel_context(post, cfg, values, rc, items, rng, lines, images or rc.get("images", "fact"))
     r = context["reel"]
     # Soundtrack: a song and/or a random ambience (the animals come from different places), and an
     # animal sound when the closing card cuts in.
-    plan = audio.plan(cfg, mix or audio.configured_mix(cfg, "reel"), r["duration"], rng, bed=music)
-    sound = audio.random_sound(cfg, rng)
+    plan = audio.plan(cfg, mix or audio.configured_mix(cfg, "reel"), r["duration"], rng, bed=music, song=song)
+    sound = sound or audio.random_sound(cfg, rng)
     soundtrack = audio.build_soundtrack(cfg, out_dir / "soundtrack.wav", r["duration"], plan.beds,
                                         [(sound, r["cta_at"] - 0.05)] if sound else [])
     print("Facts: " + " / ".join(l.replace("*", "") for l in lines)
