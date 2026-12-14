@@ -66,6 +66,24 @@
       "permalink": "https://www.instagram.com/reel/Dg7JsPgBGS5/",
       "style": "wall",
       "hook": "Calm screen time, | *zero* ads."
+    },
+    {
+      "slot": "manual-20261214T150443",
+      "format": "mix",
+      "item_ids": [
+        "sonoran/sonoran_vegetation",
+        "amazon/giant_otter",
+        "artic/reindeer"
+      ],
+      "fact_ids": [
+        "sonoran/sonoran_vegetation/3",
+        "amazon/giant_otter/2",
+        "artic/reindeer/1"
+      ],
+      "cycle": 1,
+      "published_at": "2026-12-14T15:05:16+00:00",
+      "facebook_id": "757871487405215_122189789996967988",
+      "facebook_permalink": "https://www.facebook.com/122189790002967988/posts/122189789996967988"
     }
   ]
 }
