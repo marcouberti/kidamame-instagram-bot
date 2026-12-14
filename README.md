@@ -101,10 +101,12 @@ no App Review is needed.
 
 ### 4. Hourly trigger
 
-The workflows have a `schedule` cron, but GitHub never fired it for this repo (not even after disabling
-and re-enabling the workflow), and when it does fire it is often 10–30 minutes late. So the hourly run is
-started from outside, by a free [cron-job.org](https://cron-job.org) job that calls the workflow's
-`workflow_dispatch` through the GitHub API.
+The workflows have a `schedule` cron, but GitHub's cron is unreliable: for this repo it did not fire for
+the first day (it started only after disabling and re-enabling the workflow), and it is often 10–30 minutes
+late or skipped. So the hourly run is also started from outside, by a free [cron-job.org](https://cron-job.org)
+job that calls the workflow's `workflow_dispatch` through the GitHub API. Its runs show up in Actions as
+"Manually run by" the token's owner; GitHub's own ones as "Scheduled". Keep both: either one is a backup
+for the other.
 
 1. Create a [fine-grained token](https://github.com/settings/personal-access-tokens/new) named e.g.
    `kidamame cron trigger`: **Only select repositories** > `kidamame-instagram-bot`, **Repository
@@ -116,12 +118,12 @@ started from outside, by a free [cron-job.org](https://cron-job.org) job that ca
    curl -X POST "https://api.github.com/repos/marcouberti/kidamame-instagram-bot/actions/workflows/post.yml/dispatches" -H "Authorization: Bearer YOUR_TOKEN" -H "Accept: application/vnd.github+json" -H "X-GitHub-Api-Version: 2022-11-28" -H "Content-Type: application/json" -d '{"ref":"main"}'
    ```
 
-3. Schedule: **Custom** `2 * * * *` (every hour at minute 2), Europe/Rome. Leave "Save responses" off.
+3. Schedule: **Every 1 hour** (minute 0), Europe/Rome. Leave "Save responses" off.
 4. **Test run** must answer **204** (401/403: token or its permissions; 404: URL, or the token has no
    access to the repo), and a new run shows up in Actions, ending in a few seconds without publishing.
 
-Without inputs the workflow runs as `auto` without `force`, so it follows the weekly calendar. Duplicate
-triggers are harmless: the bot publishes each slot once and the runs are queued one at a time. The token
+Without inputs the workflow runs as `auto` without `force`, so it follows the weekly calendar. The two
+triggers do not double-post: the bot publishes each slot once and the runs are queued one at a time. The token
 refresh workflow does not need an external trigger as long as the token is an `EAA` one.
 
 ### Publishing on demand
