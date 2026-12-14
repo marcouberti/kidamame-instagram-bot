@@ -48,8 +48,8 @@ def save_state(state: dict) -> None:
 # --- Scheduling ---------------------------------------------------------------
 
 
-KINDS = ("carousel", "animal", "mix", "habitat", "reel", "promo")
-VIDEO_KINDS = ("reel", "promo")
+KINDS = ("carousel", "animal", "mix", "habitat", "reel", "promo", "rush")
+VIDEO_KINDS = ("reel", "promo", "rush")
 
 
 def week_plan(cfg: dict) -> dict[str, str]:

@@ -7,7 +7,7 @@ and to the Kidamame Facebook Page: three carousels and two reels a week. It runs
 config.toml                  schedule, language, hashtags, scene names
 template/base.html           shared slide layout (Jinja2, one <section class="slide"> = one image)
 template/<format>.html       cover of each carousel format: animal.html, mix.html, habitat.html
-template/reel.html           fact reel; template/promo.html: app teaser; template/cta.html: their closing card
+template/reel.html           fact reel (also the rush reel); template/promo.html: app teaser; template/cta.html: their closing card
 template/captions/           caption template for each format
 data/items.json              animals/plants/places exported from the Unity project, with their facts
 data/short_facts.json        a short hook version of every fact, used by the reels
@@ -42,12 +42,15 @@ tools/export_facts.py        exports the facts from the Unity project
 
    Reels are vertical videos of about 15 seconds. Their audio has up to three layers: a song
    (`data/music/songs/`), a nature ambience (alone, or quiet under the song) and an animal sound at the
-   end, with the song dipping while it plays. `[reel] mix` and `[promo] mix` choose the layers;
+   end, with the song dipping while it plays. `[reel] mix`, `[promo] mix` and `[rush] mix` choose the layers;
    `alternate` switches between nature only and music, and the state records which one each reel had:
    - **reel**: 3 animals from 3 different habitats, one short fact each (`data/short_facts.json`).
      Reels have their own fact cycles, separate from the carousels'.
    - **promo**: the app teaser for parents (hook, montage of illustrations, closing card with the app).
      Style and hook rotate: the least recently used one goes out.
+   - **rush**: the fact reel with 20 animals, faster and faster: the first ones stay long enough to read
+     their line, the last ones flash by in a few frames; the caption lists every fact. Only animals
+     (`[rush] skip` leaves out plants, places and things).
 3. It renders the slides (JPEG 1080x1350) or the video (MP4 1080x1920, with ffmpeg) from the HTML templates
    with Chromium, and the caption from its text template. Each slide's background is a dark tone taken
    from the bottom edge of its illustration (see `[colors]`).
@@ -177,6 +180,7 @@ the secret.
 
 - `auto`: a carousel in a random format, with the weights of `[formats]` in `config.toml`;
 - `reel`: a reel with 3 animals, one short fact each; `promo`: the app teaser reel;
+  `rush`: the fact reel with 20 animals, faster and faster;
 - `animal`, `mix`, `habitat`: a carousel in that format, with randomly picked content;
 - `habitat Alps`, `habitat Amazon`, `habitat Arctic`, `habitat Australia`, `habitat Savannah`, `habitat Sonoran`:
   the habitat format for that biome.
@@ -211,6 +215,9 @@ python -m bot reel --mix music           # audio: ambience, music (song + ambien
 python -m bot reel --song "Forest Watchers_2" --sound lion_1 --images cover   # chosen song, final sound,
                                          # and the animals' main illustrations instead of the facts' ones
 python -m bot promo --mix ambience       # same for the promo
+python -m bot rush                       # rush reel: 20 animals, faster and faster, in out/rush/ (+ caption.txt)
+python -m bot rush --count 15 --song "Forest Watchers_2"
+python -m bot rush --items savannah/lion,artic/orca,alps/fox     # chosen animals, in this order
 ```
 
 Previews do not change the state and publish nothing. Next to `caption.txt`, `out/caption_facebook.txt`
@@ -232,14 +239,15 @@ the reel uses the `[reel] placeholders` and prints a warning.
 ## Customizing
 
 - **Calendar and times**: `[schedule]` in `config.toml`: `week` says what goes out each day
-  (`carousel`, `animal`, `mix`, `habitat`, `reel`, `promo`; nothing on days not listed),
+  (`carousel`, `animal`, `mix`, `habitat`, `reel`, `promo`, `rush`; nothing on days not listed),
   `times = ["09:00", "18:00"]` for two posts a day.
 - **Formats**: `[formats.*]` in `config.toml`. `weight` sets how often each one goes out (0 = never).
 - **Design**: `template/base.html` for the shared slides, `template/<format>.html` for the covers.
   The available variables and instructions are at the top of `base.html`.
-- **Text and hashtags**: `template/captions/<format>.txt` (also `reel.txt` and `promo.txt`) and
+- **Text and hashtags**: `template/captions/<format>.txt` (also `reel.txt`, `promo.txt` and `rush.txt`) and
   `[caption]` / `[scenes.*]` in `config.toml`.
-- **Reels**: `[reel]` (facts, timing, audio mix and levels) and `[promo]` (hooks, texts, chips, audio mix)
+- **Reels**: `[reel]` (facts, timing, audio mix and levels), `[promo]` (hooks, texts, chips, audio mix)
+  and `[rush]` (how many animals, how fast, audio mix, items that are not animals)
   in `config.toml`; songs, ambience beds and sounds in `data/music/` (see its README).
 - **Stories**: `[stories]` in `config.toml` (on/off for Instagram and Facebook); the carousel story image
   is drawn in `bot/story.py`.

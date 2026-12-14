@@ -1,0 +1,9 @@
+{n} wild facts, faster and faster 🌍 Too quick? Here they all are 👇
+
+{facts_list}
+
+🔖 Save it and share it with a curious kid!
+
+🔎 Meet them all, with {facts_count}+ wild facts, in {app_name}: the nature discovery app for curious kids. Link in bio!
+
+{hashtags}

@@ -101,6 +101,8 @@ def build_reel_context(post: Post, cfg: dict, values: dict[str, str], rc: dict, 
             "enter": round(max(0.0, start - slide), 3) if n else None,
             "label_at": round(start + 0.1, 3),
             "words": words(text, start + (0.15 if n == 0 else 0.25), stagger),
+            # Lengths of the swipe, the pops and the fade-out (shorter in the rush reel).
+            "slide": slide, "pop": 0.45, "rise": 0.35, "out": 0.25, "out_at": round(end - 0.3, 3),
         })
         t = end
     cta_at = round(t, 3)

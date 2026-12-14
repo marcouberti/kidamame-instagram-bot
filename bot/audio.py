@@ -70,8 +70,8 @@ def settings(cfg: dict) -> dict:
 
 
 def configured_mix(cfg: dict, kind: str) -> str:
-    """[reel] mix for fact reels, [promo] mix for the promo: ambience, music, music_only or alternate."""
-    section = "promo" if kind == "promo" else "reel"
+    """[reel] mix for fact reels, [promo] / [rush] mix for those: ambience, music, music_only or alternate."""
+    section = kind if kind in ("promo", "rush") else "reel"
     return str(cfg.get(section, {}).get("mix", "ambience"))
 
 

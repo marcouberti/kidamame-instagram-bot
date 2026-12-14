@@ -5,7 +5,7 @@ Commands:
                                Writes due/slot/kind to $GITHUB_OUTPUT.
   prepare [--slot S] [--format F] [--item ID] [--scene S]
                                Pick a post and its animals/plants, render it + caption into out/:
-                               carousel (random format), animal, mix, habitat = slides; reel, promo = video.
+                               carousel (random format), animal, mix, habitat = slides; reel, promo, rush = video.
                                Without --slot it is a local preview (state untouched).
   publish [--base-url URL] [--to auto|both|instagram|facebook] [--dry-run]
                                Publish out/ to Instagram and the Facebook Page, record it in state/posted.json.
@@ -14,6 +14,8 @@ Commands:
                                Render 3 animals, one short fact each, as a vertical video into out/reel/.
   promo [--style S] [--hook TEXT] [--music F] [--seed N]
                                Render the app teaser reel (hook, montage, closing card) into out/promo/.
+  rush [--items IDS] [--count N] [--song S] [--sound S] [--mix M] [--seed N]
+                               Render the fact reel with ~20 animals, faster and faster, into out/rush/.
   refresh-token                Print a refreshed long-lived token (reads IG_ACCESS_TOKEN).
   check-token                  Check IG_ACCESS_TOKEN: length, prefix and the account it publishes to.
   check-fb-token               Check FB_PAGE_TOKEN: a Page token, its Page, permissions and expiry.
@@ -168,7 +170,8 @@ def video_mix(cfg: dict, kind: str, reels: dict, rng) -> str:
 
 
 def prepare_video(kind: str, cfg: dict, state: dict, items: list[dict], out) -> dict:
-    """Render a reel (3 animals, one short fact each) or the promo reel into out/ (reel.mp4, cover.jpg)."""
+    """Render a reel (3 animals, one short fact each), the promo reel or a rush reel (~20 animals,
+    faster and faster) into out/ (reel.mp4, cover.jpg)."""
     import random
 
     from .promo import BUILDERS, make_promo, promo_settings
@@ -187,6 +190,15 @@ def prepare_video(kind: str, cfg: dict, state: dict, items: list[dict], out) -> 
         extra = {}
         caption = build_caption(post, cfg, values)
         item_ids, fact_ids, cycle = [i["id"] for i in post.items], [e.fact["id"] for e in post.entries], post.cycle
+    elif kind == "rush":
+        from .rush import make_rush, rush_post
+
+        post = rush_post(eligible, cfg, reels["posts"], rng)
+        values = build_values(post, cfg, facts_count)
+        _, plan = make_rush(post, cfg, values, out, eligible, rng=rng, mix=video_mix(cfg, kind, reels, rng))
+        extra = {}
+        caption = rush_caption(post, cfg, values)
+        item_ids, fact_ids, cycle = [i["id"] for i in post.items], [e.fact["id"] for e in post.entries], state.get("cycle", 1)
     else:
         promos = [p for p in reels["posts"] if p.get("format") == "promo"]
         pc = promo_settings(cfg)
@@ -439,6 +451,47 @@ def cmd_promo(args: argparse.Namespace) -> int:
     return 0
 
 
+def rush_caption(post, cfg: dict, values: dict) -> str:
+    """template/captions/rush.txt: every animal with its short fact, numbered."""
+    from .render import build_hashtags
+    from .rush import caption_facts
+
+    template = (core.ROOT / "template" / "captions" / "rush.txt").read_text(encoding="utf-8")
+    return template.format(**values, n=len(post.entries), facts_list=caption_facts(post, cfg),
+                           hashtags=" ".join(build_hashtags(post, cfg))).strip()
+
+
+def cmd_rush(args: argparse.Namespace) -> int:
+    import random
+
+    from .render import build_values
+    from .rush import make_rush, rush_post
+
+    cfg, state, items = core.load_config(), core.load_state(), core.load_items()
+    eligible = core.eligible_items(items, cfg)
+    rng = random.Random(args.seed)
+    chosen = None
+    if args.items:
+        by_id = {i["id"]: i for i in eligible}
+        ids = [x.strip().lower() for x in args.items.split(",") if x.strip()]
+        missing = [x for x in ids if x not in by_id]
+        if missing:
+            print(f"Item not found or not eligible: {', '.join(missing)}", file=sys.stderr)
+            return 1
+        chosen = [by_id[x] for x in ids]
+    post = rush_post(eligible, cfg, core.posts_of(state, video=True)["posts"], rng, args.count, chosen)
+    values = build_values(post, cfg, sum(len(i["facts"]) for i in items))
+    out = core.OUT_DIR / "rush"
+    out.mkdir(parents=True, exist_ok=True)
+    video, _ = make_rush(post, cfg, values, out, eligible, rng=rng,
+                         mix=args.mix or ("music" if args.song else None), song=audio_file(args.song),
+                         sound=audio_file(args.sound, "sounds_dir"))
+    (out / "caption.txt").write_text(rush_caption(post, cfg, values) + "\n", encoding="utf-8")
+    (out / "soundtrack.wav").unlink(missing_ok=True)
+    print(f"Facts: {', '.join(e.fact['id'] for e in post.entries)} | video: {video}")
+    return 0
+
+
 def cmd_refresh_token(_: argparse.Namespace) -> int:
     token = os.environ.get("IG_ACCESS_TOKEN")
     if not token:
@@ -555,7 +608,7 @@ def main() -> int:
     p = sub.add_parser("prepare")
     p.add_argument("--slot")
     p.add_argument("--format", choices=core.KINDS,
-                   help="carousel (random format, see [formats]; the default), animal, mix, habitat, reel or promo")
+                   help="carousel (random format, see [formats]; the default), animal, mix, habitat, reel, promo or rush")
     p.add_argument("--item", help="Animal format with this item, e.g. alps/fox")
     p.add_argument("--scene", help="Habitat format with this scene, e.g. Alps")
     p.set_defaults(func=cmd_prepare)
@@ -595,6 +648,17 @@ def main() -> int:
                    help="Audio: nature ambience, a song with the ambience under it, or the song only "
                         "(default: [promo] mix)")
     p.set_defaults(func=cmd_promo)
+
+    p = sub.add_parser("rush")
+    p.add_argument("--items", help="Item ids, comma-separated, in order (default: random animals, the places taking turns)")
+    p.add_argument("--count", type=int, help="How many animals (default: [rush] count)")
+    p.add_argument("--seed", type=int, help="Random seed, to render the same reel again")
+    p.add_argument("--song", help='A song from [reel] songs_dir, e.g. "Forest Watchers_2" (implies --mix music)')
+    p.add_argument("--sound", help='The animal sound at the end, from [reel] sounds_dir, e.g. "lion_1" (default: random)')
+    p.add_argument("--mix", choices=("ambience", "music", "music_only"),
+                   help="Audio: nature ambience, a song with the ambience under it, or the song only "
+                        "(default: [rush] mix)")
+    p.set_defaults(func=cmd_rush)
 
     p = sub.add_parser("refresh-token")
     p.set_defaults(func=cmd_refresh_token)

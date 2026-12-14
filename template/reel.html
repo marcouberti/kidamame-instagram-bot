@@ -16,7 +16,10 @@
                       .enter        when its illustration starts swiping in (None for the first one)
                       .label_at     when the animal's name appears
                       .words        list of {text, hi, at}, or {br} for a line break
-    reel.slide      length of a swipe
+                      .slide .pop .rise   lengths of its swipe (0 = cut), word pops and name rise
+                                          (write f['pop']: f.pop is the dict's own method)
+                      .out_at .out        when its line starts fading out, and for how long
+    reel.slide      length of a swipe (the first fact's)
     reel.cta_at     when the closing card cuts in      reel.duration   total length
     cta             the closing card (see template/cta.html)
     handle, app_name, facts_count
@@ -94,7 +97,7 @@
 
   {% for f in r.facts %}
   <div class="frame" style="background: rgb({{ f.bg }});{% if f.enter is not none %}
-    animation: swipe {{ r.slide }}s cubic-bezier(.6, 0, .3, 1) {{ f.enter }}s both;{% endif %}">
+    animation: swipe {{ f.slide }}s cubic-bezier(.6, 0, .3, 1) {{ f.enter }}s both;{% endif %}">
     <div class="art"><img src="{{ f.image }}" alt=""
       style="animation: drift {{ '%.3f' | format(r.cta_at - (f.enter or 0)) }}s linear {{ f.enter or 0 }}s both;"></div>
     <div class="shade"></div>
@@ -102,10 +105,10 @@
   {% endfor %}
 
   {% for f in r.facts %}
-  <div class="line" style="animation: out .25s ease {{ '%.3f' | format(f.end - 0.3) }}s forwards;">
-    <div class="label" style="animation: rise .35s ease {{ f.label_at }}s both;">{{ f.name }}</div>
+  <div class="line" style="animation: out {{ f.out }}s ease {{ f.out_at }}s forwards;">
+    <div class="label" style="animation: rise {{ f.rise }}s ease {{ f.label_at }}s both;">{{ f.name }}</div>
     <div class="big">
-      {%- for w in f.words %}{% if w.br %}<br>{% else %}<span class="w{{ ' hi' if w.hi }}" style="animation: pop .45s cubic-bezier(.2, 1.4, .4, 1) {{ w.at }}s both;">{{ w.text }}</span> {% endif %}{% endfor -%}
+      {%- for w in f.words %}{% if w.br %}<br>{% else %}<span class="w{{ ' hi' if w.hi }}" style="animation: pop {{ f['pop'] }}s cubic-bezier(.2, 1.4, .4, 1) {{ w.at }}s both;">{{ w.text }}</span> {% endif %}{% endfor -%}
     </div>
   </div>
   {% endfor %}

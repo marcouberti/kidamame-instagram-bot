@@ -22,6 +22,7 @@ on:
           - auto
           - reel
           - promo
+          - rush
           - animal
           - mix
           - habitat
@@ -84,7 +85,7 @@ jobs:
           python -m playwright install --with-deps chromium
 
       - name: Install ffmpeg
-        if: steps.due.outputs.due == 'true' && (steps.due.outputs.kind == 'reel' || steps.due.outputs.kind == 'promo')
+        if: steps.due.outputs.due == 'true' && contains(fromJSON('["reel", "promo", "rush"]'), steps.due.outputs.kind)
         run: which ffmpeg || (sudo apt-get update -q && sudo apt-get install -yq ffmpeg)
 
       - name: Render post
