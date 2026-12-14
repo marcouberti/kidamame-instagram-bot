@@ -190,6 +190,23 @@
       "facebook_id": "757871487405215_122189832764967988",
       "facebook_permalink": "https://www.facebook.com/122189790002967988/posts/122189832764967988",
       "facebook_story_id": "1466996592214891"
+    },
+    {
+      "slot": "manual-20261214T225150",
+      "format": "animal",
+      "item_ids": [
+        "sonoran/ocotillo"
+      ],
+      "fact_ids": [
+        "sonoran/ocotillo/1",
+        "sonoran/ocotillo/2",
+        "sonoran/ocotillo/3"
+      ],
+      "cycle": 1,
+      "published_at": "2026-12-14T22:52:20+00:00",
+      "facebook_id": "757871487405215_122189833580967988",
+      "facebook_permalink": "https://www.facebook.com/122189790002967988/posts/122189833580967988",
+      "facebook_story_id": "1625141172985301"
     }
   ]
 }
