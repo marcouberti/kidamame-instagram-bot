@@ -36,6 +36,15 @@ on:
         description: "Only with post = auto or animal: this animal/plant (e.g. alps/fox), empty = random"
         type: string
         default: ""
+      to:
+        description: "Where to publish: auto = Instagram, plus Facebook if the FB_PAGE_TOKEN secret is set"
+        type: choice
+        options:
+          - auto
+          - both
+          - instagram
+          - facebook
+        default: auto
 
 concurrency:
   group: instagram-post
@@ -110,13 +119,18 @@ jobs:
           echo "base_url=https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Publish
+        id: publish
         if: steps.due.outputs.due == 'true'
         env:
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
-        run: python -m bot publish --base-url "${{ steps.media.outputs.base_url }}" ${{ inputs.dry_run && '--dry-run' || '' }}
+          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+          TO: ${{ inputs.to }}
+        run: python -m bot publish --base-url "${{ steps.media.outputs.base_url }}" --to "${TO:-auto}" ${{ inputs.dry_run && '--dry-run' || '' }}
 
+      # Also after a failed Publish: if Instagram went out and only Facebook failed, the post must be
+      # recorded, or the next run would publish the same slot to Instagram again.
       - name: Save state
-        if: steps.due.outputs.due == 'true' && !inputs.dry_run
+        if: ${{ !cancelled() && (steps.publish.outcome == 'success' || steps.publish.outcome == 'failure') && !inputs.dry_run }}
         run: |
           git config user.name "kidamame-bot"
           git config user.email "bot@users.noreply.github.com"

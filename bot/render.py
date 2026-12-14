@@ -109,6 +109,20 @@ def build_caption(post: Post, cfg: dict, values: dict[str, str]) -> str:
     return caption
 
 
+def facebook_caption(caption: str, cfg: dict) -> str:
+    """The Instagram caption adapted to Facebook ([facebook] in config.toml): "Link in bio" becomes the
+    link itself (links are clickable on Facebook) and only the first max_hashtags hashtags are kept."""
+    fb = cfg.get("facebook", {})
+    link = fb.get("link") or cfg.get("brand", {}).get("handle", "")
+    if link:
+        caption = re.sub(r"(?:👉 )?Link in bio!?(?: · \S+)?", f"👉 {link}", caption)
+    lines = caption.split("\n")
+    if lines and lines[-1].strip() and all(w.startswith("#") for w in lines[-1].split()):
+        keep = lines[-1].split()[: int(fb.get("max_hashtags", 3))]
+        lines[-1] = " ".join(keep)
+    return "\n".join(lines).strip()
+
+
 def build_context(post: Post, cfg: dict, values: dict[str, str]) -> dict:
     """Variables for the Jinja2 carousel templates (see the comment at the top of template/base.html)."""
     lang = _lang(cfg)

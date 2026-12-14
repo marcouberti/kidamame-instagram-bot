@@ -130,6 +130,16 @@ api_version = "v27.0"
 # Only needed if the token reaches more than one Instagram account (Unified Login): the username to publish to.
 # account = "kidamame.official"
 
+[facebook]
+# Posts also go to the Facebook Page of the FB_PAGE_TOKEN secret (if set): same images and video,
+# same caption with these changes. false = Instagram only.
+enabled = true
+# Replaces "Link in bio" in the captions (links are clickable on Facebook).
+link = "www.kidamame.com"
+# Hashtags matter little on Facebook: only the first ones of the Instagram caption are kept.
+max_hashtags = 3
+# api_version = "v27.0"   # default: the one in [instagram]
+
 # Per scene: display name, hashtags (only the first is used while max_hashtags = 5) and "place":
 # the item whose illustration shows the whole scene (cover of "habitat" posts, never one of their
 # facts). Keys: Unity scene folder names.

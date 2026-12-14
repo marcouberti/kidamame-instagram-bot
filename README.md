@@ -1,7 +1,7 @@
 # Kidamame Instagram bot
 
-Automatically publishes nature facts from the Kidamame Discovery app to Instagram (@kidamame.official):
-three carousels and two reels a week. It runs for free on GitHub Actions.
+Automatically publishes nature facts from the Kidamame Discovery app to Instagram (@kidamame.official)
+and to the Kidamame Facebook Page: three carousels and two reels a week. It runs for free on GitHub Actions.
 
 ```
 config.toml                  schedule, language, hashtags, scene names
@@ -52,6 +52,11 @@ tools/export_facts.py        exports the facts from the Unity project
    so the repo does not grow) and gets their public `raw.githubusercontent.com` URLs.
 5. It publishes with the official Instagram API and records the post in `state/posted.json`. Instagram first
    downloads and processes a reel (a few minutes), then publishes it, also to the feed.
+6. Then it publishes the same post to the Facebook Page (if the `FB_PAGE_TOKEN` secret is set): the same
+   images (one post with all of them) or the same video (as a Facebook reel), uploaded from the run's files.
+   The caption is the Instagram one with `Link in bio` replaced by the link and fewer hashtags (`[facebook]`).
+   If Facebook fails the Instagram post still counts: the run turns red and the error is in the log and in
+   the post's `facebook_error` in the state.
 
 ## Setup (once)
 
@@ -126,6 +131,37 @@ Without inputs the workflow runs as `auto` without `force`, so it follows the we
 triggers do not double-post: the bot publishes each slot once and the runs are queued one at a time. The token
 refresh workflow does not need an external trigger as long as the token is an `EAA` one.
 
+### 5. Facebook Page
+
+Optional: without the `FB_PAGE_TOKEN` secret the bot publishes to Instagram only.
+
+1. In the same Meta app add the use case for managing Pages ("Manage everything on your Page"), with
+   the permissions `pages_show_list`, `pages_read_engagement` and `pages_manage_posts`.
+2. **Put the app in Live mode** (App settings > Basic needs a privacy policy URL, then the
+   Development/Live switch at the top). Posts published by an app in development mode are visible only
+   to the people with a role in the app. The permissions stay at Standard access, which is enough to
+   publish to a Page you manage: no App Review.
+3. Get a Page token that never expires:
+   1. In the [Graph API Explorer](https://developers.facebook.com/tools/explorer/) choose the app,
+      "User token", add the three permissions and click **Generate Access Token** (allow the Page).
+   2. In the [Access Token Debugger](https://developers.facebook.com/tools/debug/accesstoken/) paste it and
+      click **Extend Access Token**: a long-lived user token (60 days).
+   3. Back in the Explorer, with the long-lived token, run `GET me/accounts`: the `access_token` next to the
+      Kidamame Page is the Page token, and it does not expire.
+4. Check it (it prints only its length and first 4 characters, the Page, the permissions and the expiry,
+   which must be `never`):
+
+   ```bash
+   FB_PAGE_TOKEN="$(pbpaste)" python -m bot check-fb-token
+   ```
+
+5. Add it to the repo secrets as `FB_PAGE_TOKEN`, then run the workflow with `dry_run` on: the log shows
+   the Page it publishes to and the Facebook caption.
+
+The Page token stops working if the Facebook password changes or the app loses its permissions: generate
+it again the same way. `[facebook] enabled = false` in `config.toml` turns Facebook off without touching
+the secret.
+
 ### Publishing on demand
 
 **Actions > Post to Instagram > Run workflow**, with `force` on, and choose what to publish in the `post` menu:
@@ -137,6 +173,8 @@ refresh workflow does not need an external trigger as long as the token is an `E
   the habitat format for that biome.
 
 The `item` field (e.g. `alps/fox`) publishes a specific animal or plant: use it with `auto` or `animal`.
+The `to` field chooses where: `auto` (Instagram, plus Facebook if its token is set), `both`, `instagram`
+or `facebook`.
 With `dry_run` instead of `force` the slides or video are rendered without publishing. For a reel the dry
 run also has Instagram download and process the video, without publishing it: it is the way to check
 that Instagram accepts it.
@@ -162,7 +200,8 @@ python -m bot reel --items alps/fox,artic/narwhal,savannah/lion   # chosen anima
 python -m bot reel --facts "First *fact*.;Second.;Third."         # short facts written by hand
 ```
 
-Previews do not change the state and publish nothing.
+Previews do not change the state and publish nothing. Next to `caption.txt`, `out/caption_facebook.txt`
+shows the Facebook version of the caption.
 
 ## Updating the facts
 
@@ -189,6 +228,8 @@ the reel uses the `[reel] placeholders` and prints a warning.
   `[caption]` / `[scenes.*]` in `config.toml`.
 - **Reels**: `[reel]` (facts, timing, audio levels) and `[promo]` (hooks, texts, chips) in `config.toml`;
   ambience beds and sounds in `data/music/`.
+- **Facebook**: `[facebook]` in `config.toml`: on/off, the link that replaces `Link in bio`, how many
+  hashtags to keep.
 - **Language**: `language` in `config.toml` (en, it, fr, de, es, pt).
 - **Facts per post**: `facts_per_post` in `[content]`.
 - **Background color**: `[colors]` in `config.toml` (brightness, saturation, fallback color for

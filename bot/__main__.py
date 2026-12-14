@@ -7,15 +7,16 @@ Commands:
                                Pick a post and its animals/plants, render it + caption into out/:
                                carousel (random format), animal, mix, habitat = slides; reel, promo = video.
                                Without --slot it is a local preview (state untouched).
-  publish --base-url URL [--dry-run]
-                               Publish out/ to Instagram and record it in state/posted.json.
-                               Dry run of a reel: Instagram processes the video, nothing is published.
+  publish [--base-url URL] [--to auto|both|instagram|facebook] [--dry-run]
+                               Publish out/ to Instagram and the Facebook Page, record it in state/posted.json.
+                               Dry run: checks the tokens; for a reel Instagram also processes the video.
   reel [--items IDS] [--facts T] [--music F] [--seed N]
                                Render 3 animals, one short fact each, as a vertical video into out/reel/.
   promo [--style S] [--hook TEXT] [--music F] [--seed N]
                                Render the app teaser reel (hook, montage, closing card) into out/promo/.
   refresh-token                Print a refreshed long-lived token (reads IG_ACCESS_TOKEN).
   check-token                  Check IG_ACCESS_TOKEN: length, prefix and the account it publishes to.
+  check-fb-token               Check FB_PAGE_TOKEN: a Page token, its Page, permissions and expiry.
   merge-state FILE             Add to state/posted.json the posts of FILE it does not have yet (by slot).
 """
 
@@ -118,6 +119,11 @@ def finish_prepare(record: dict, args: argparse.Namespace, out) -> int:
     record = {"slot": args.slot or "preview", **record}
     (out / "post.json").write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     (out / "caption.txt").write_text(record["caption"] + "\n", encoding="utf-8")
+    if core.load_config().get("facebook", {}).get("enabled", True):
+        from .render import facebook_caption
+
+        fb_caption = facebook_caption(record["caption"], core.load_config())
+        (out / "caption_facebook.txt").write_text(fb_caption + "\n", encoding="utf-8")
     media = record.get("video") or f"{len(record['slides'])} slides"
     print(f"Format: {record['format']} | facts: {', '.join(record['fact_ids']) or '-'} | {media} | output: {out}")
     print("-" * 60)
@@ -186,58 +192,119 @@ def wait_until_reachable(url: str, attempts: int = 6) -> None:
     raise RuntimeError(f"Image not reachable: {url}")
 
 
+PLATFORMS = ("auto", "both", "instagram", "facebook")
+
+
+def publish_targets(choice: str, cfg: dict) -> list[str]:
+    """Where to publish. auto: Instagram, plus Facebook when [facebook] enabled and FB_PAGE_TOKEN is set."""
+    if choice == "both":
+        return ["instagram", "facebook"]
+    if choice in ("instagram", "facebook"):
+        return [choice]
+    fb_on = cfg.get("facebook", {}).get("enabled", True) and os.environ.get("FB_PAGE_TOKEN", "").strip()
+    return ["instagram", "facebook"] if fb_on else ["instagram"]
+
+
+def make_facebook(cfg: dict):
+    from .facebook import Facebook
+
+    version = cfg.get("facebook", {}).get("api_version") or cfg.get("instagram", {}).get("api_version", "v27.0")
+    return Facebook(os.environ["FB_PAGE_TOKEN"], version)
+
+
 def cmd_publish(args: argparse.Namespace) -> int:
+    from .facebook import FacebookError
+    from .render import facebook_caption
+
     post = json.loads((core.OUT_DIR / "post.json").read_text(encoding="utf-8"))
     if post["slot"] == "preview":
         print("out/ contains a preview, run prepare with --slot first", file=sys.stderr)
         return 1
-    base = args.base_url.rstrip("/")
-    names = [post["video"], post["cover"]] if post.get("video") else post["slides"]
-    urls = [f"{base}/{name}" for name in names]
-    for url in urls:
-        wait_until_reachable(url)
-        print(f"OK {url}")
-
-    token = os.environ.get("IG_ACCESS_TOKEN")
-    if not token:
-        print("IG_ACCESS_TOKEN is not set", file=sys.stderr)
-        return 1
     cfg = core.load_config()
-    client = make_client(token, cfg)
+    targets = publish_targets(args.to, cfg)
+    for name, var in (("instagram", "IG_ACCESS_TOKEN"), ("facebook", "FB_PAGE_TOKEN")):
+        if name in targets and not os.environ.get(var, "").strip():
+            print(f"{var} is not set (needed to publish to {name})", file=sys.stderr)
+            return 1
+    print(f"Publishing to: {', '.join(targets)}")
+
+    names = [post["video"], post["cover"]] if post.get("video") else post["slides"]
+    files = [core.OUT_DIR / name for name in names]
+    urls: list[str] = []
+    client = fb = None
+    if "instagram" in targets:
+        if not args.base_url:
+            print("--base-url is needed to publish to Instagram", file=sys.stderr)
+            return 1
+        base = args.base_url.rstrip("/")
+        urls = [f"{base}/{name}" for name in names]
+        for url in urls:
+            wait_until_reachable(url)
+            print(f"OK {url}")
+        client = make_client(os.environ["IG_ACCESS_TOKEN"], cfg)
+    if "facebook" in targets:
+        fb = make_facebook(cfg)
+    fb_caption = facebook_caption(post["caption"], cfg)
 
     if args.dry_run:
-        account = client.account()  # fails here if the token is wrong or reaches no account
-        print(f"Token OK: publishes to @{account['username']} (id {account['id']})")
-        if post.get("video"):
-            client.publish_reel(urls[0], post["caption"], urls[1], publish=False)
-            print("Video downloaded and processed by Instagram.")
+        if client:
+            account = client.account()  # fails here if the token is wrong or reaches no account
+            print(f"Instagram token OK: publishes to @{account['username']} (id {account['id']})")
+            if post.get("video"):
+                client.publish_reel(urls[0], post["caption"], urls[1], publish=False)
+                print("Video downloaded and processed by Instagram.")
+        if fb:
+            page = fb.page()
+            print(f"Facebook token OK: publishes to the Page {page['name']!r} (id {page['id']})")
+            print("Facebook caption:\n" + fb_caption)
         print("Dry run: nothing published, state unchanged.")
         return 0
 
-    if post.get("video"):
-        result = client.publish_reel(urls[0], post["caption"], urls[1])
-    else:
-        result = client.publish_images(urls, post["caption"])
-    print(f"Published {post['format']} {', '.join(post['item_ids'])}: {result.get('permalink') or result['id']}")
-
     state = core.load_state()
+    record = {
+        "slot": post["slot"],
+        "format": post["format"],
+        "item_ids": post["item_ids"],
+        "fact_ids": post["fact_ids"],
+        "cycle": post["cycle"],
+        "published_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        **{k: post[k] for k in ("style", "hook") if k in post},
+    }
+    what = f"{post['format']} {', '.join(post['item_ids'])}"
+
+    if client:
+        if post.get("video"):
+            result = client.publish_reel(urls[0], post["caption"], urls[1])
+        else:
+            result = client.publish_images(urls, post["caption"])
+        print(f"Published to Instagram {what}: {result.get('permalink') or result['id']}")
+        record.update(media_id=result["id"], permalink=result.get("permalink"))
+
+    # The post counts as published from here: save the state before trying Facebook, so that a Facebook
+    # failure never makes the next run publish the same slot to Instagram again.
     if post["format"] not in core.VIDEO_KINDS:  # reels keep their own rounds of facts
         state["cycle"] = post["cycle"]
-    state.setdefault("posts", []).append(
-        {
-            "slot": post["slot"],
-            "format": post["format"],
-            "item_ids": post["item_ids"],
-            "fact_ids": post["fact_ids"],
-            "cycle": post["cycle"],
-            "published_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-            "media_id": result["id"],
-            "permalink": result.get("permalink"),
-            **{k: post[k] for k in ("style", "hook") if k in post},
-        }
-    )
+    state.setdefault("posts", []).append(record)
+    if client:
+        core.save_state(state)
+
+    failed = False
+    if fb:
+        try:
+            if post.get("video"):
+                result = fb.publish_reel(files[0], fb_caption, cover=files[1])
+            else:
+                result = fb.publish_photos(files, fb_caption)
+            print(f"Published to Facebook {what}: {result.get('permalink') or result['id']}")
+            record.update(facebook_id=result["id"], facebook_permalink=result.get("permalink"))
+        except (FacebookError, OSError) as exc:
+            print(f"Facebook publishing FAILED: {exc}", file=sys.stderr)
+            if not client:
+                return 1  # nothing was published: the slot stays due
+            record["facebook_error"] = str(exc)[:300]
+            failed = True
     core.save_state(state)
-    return 0
+    return 1 if failed else 0
 
 
 def cmd_reel(args: argparse.Namespace) -> int:
@@ -347,6 +414,41 @@ def cmd_check_token(_: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_check_fb_token(_: argparse.Namespace) -> int:
+    from .facebook import NEEDED_SCOPES, FacebookError, describe_token as fb_describe
+
+    token = os.environ.get("FB_PAGE_TOKEN", "")
+    if not token.strip():
+        print("FB_PAGE_TOKEN is not set or empty", file=sys.stderr)
+        return 1
+    print(f"Token: {fb_describe(token)}")
+    fb = make_facebook(core.load_config())
+    try:
+        page = fb.page()
+    except FacebookError as exc:
+        print(f"Facebook says: {exc}", file=sys.stderr)
+        return 1
+    print(f"Page OK: publishes to {page['name']!r} (id {page['id']})")
+    info = fb.token_info()
+    expires = info.get("expires_at")
+    if expires is None:
+        print("Expiry: unknown (Meta did not say)")
+    elif int(expires) == 0:
+        print("Expiry: never")
+    else:
+        when = datetime.fromtimestamp(int(expires), timezone.utc)
+        print(f"Expiry: {when:%Y-%m-%d} ({(when - datetime.now(timezone.utc)).days} days left). "
+              "A Page token taken from a long-lived user token never expires: see README.")
+    scopes = info.get("scopes") or []
+    if scopes:
+        print(f"Permissions: {', '.join(scopes)}")
+        missing = [s for s in NEEDED_SCOPES if s not in scopes]
+        if missing:
+            print(f"MISSING permissions: {', '.join(missing)}", file=sys.stderr)
+            return 1
+    return 0
+
+
 def cmd_merge_state(args: argparse.Namespace) -> int:
     mine = json.loads(open(args.file, encoding="utf-8").read())
     state = core.load_state()
@@ -379,8 +481,10 @@ def main() -> int:
     p.set_defaults(func=cmd_prepare)
 
     p = sub.add_parser("publish")
-    p.add_argument("--base-url", required=True, help="Public URL of the folder with the slides")
+    p.add_argument("--base-url", help="Public URL of the folder with the slides (needed for Instagram)")
     p.add_argument("--dry-run", action="store_true")
+    p.add_argument("--to", choices=PLATFORMS, default="auto",
+                   help="auto (Instagram, plus Facebook if FB_PAGE_TOKEN is set), both, instagram or facebook")
     p.set_defaults(func=cmd_publish)
 
     p = sub.add_parser("reel")
@@ -405,6 +509,9 @@ def main() -> int:
 
     p = sub.add_parser("check-token")
     p.set_defaults(func=cmd_check_token)
+
+    p = sub.add_parser("check-fb-token")
+    p.set_defaults(func=cmd_check_fb_token)
 
     p = sub.add_parser("merge-state")
     p.add_argument("file", help="A posted.json with the posts to add")
