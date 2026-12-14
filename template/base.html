@@ -141,28 +141,23 @@
   .cta .hero { position: absolute; left: 0; top: 0; width: 100%; height: 640px; }
   .cta .hero img { width: 100%; height: 100%; object-fit: cover; display: block; filter: saturate(.9) brightness(.8); }
   .cta-inner {
-    position: absolute; inset: 0; padding: 370px 80px 64px; text-align: center;
+    position: absolute; inset: 0; padding: 330px 80px 72px; text-align: center;
     display: flex; flex-direction: column; align-items: center;
   }
   .icon {
-    width: 230px; height: 230px; border-radius: 54px; flex-shrink: 0;
+    width: 200px; height: 200px; border-radius: 48px; flex-shrink: 0;
     box-shadow: 0 0 0 12px rgba(255, 255, 255, .14), 0 26px 60px rgba(0, 0, 0, .45);
   }
-  .cta .app { margin-top: 30px; font-weight: 900; font-size: 30px; letter-spacing: 4px; color: var(--peach); text-transform: uppercase; }
+  .cta .app { margin-top: 28px; font-weight: 900; font-size: 30px; letter-spacing: 4px; color: var(--peach); text-transform: uppercase; }
   .cta h2 {
     margin-top: 18px; font-family: "Baloo 2", sans-serif; font-weight: 800;
-    font-size: 104px; line-height: .98; letter-spacing: -2px; color: var(--yellow);
+    font-size: 86px; line-height: 1; letter-spacing: -1px; color: var(--yellow); white-space: nowrap;
   }
-  .cta p { margin-top: 26px; font-weight: 800; font-size: 40px; line-height: 1.32; }
-  .cta .pill {
-    margin-top: 56px; display: inline-flex; align-items: center; gap: 20px;
-    background: var(--orange); color: #fff;
-    padding: 22px 72px 18px; border-radius: 999px;
-    font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: 62px; line-height: 1.1;
-    box-shadow: 0 16px 36px rgba(0, 0, 0, .3);
-  }
-  .cta .pill svg { width: 52px; height: 52px; margin-top: -4px; }
-  .cta .site { margin-top: 30px; font-weight: 800; font-size: 34px; color: var(--muted); }
+  .cta p { margin-top: 22px; font-weight: 800; font-size: 36px; line-height: 1.32; }
+  .cta .get { margin: auto 0; padding-top: 24px; }  /* centred in the space left under the pitch */
+  .badges { display: flex; gap: 28px; justify-content: center; }
+  .badges img { width: 360px; height: auto; display: block; filter: drop-shadow(0 14px 28px rgba(0, 0, 0, .3)); }
+  .cta .site { margin-top: 30px; font-weight: 800; font-size: 32px; color: var(--muted); }
   .cta .site b { color: var(--ink); }
   {% block styles %}{% endblock %}
 </style>
@@ -198,11 +193,13 @@
     <div class="app">{{ app_name }}</div>
     <h2>Want more wild facts?</h2>
     <p>{{ facts_count }}+ facts about animals and plants from all over the world, for curious kids</p>
-    <div class="pill">
-      Link in bio
-      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+    <div class="get">
+      <div class="badges">
+        <img src="assets/apple_store_badge.webp" alt="Download on the App Store">
+        <img src="assets/google_play_badge.webp" alt="Get it on Google Play">
+      </div>
+      <div class="site">Link in bio &middot; or visit <b>{{ handle }}</b></div>
     </div>
-    <div class="site">or visit <b>{{ handle }}</b></div>
   </div>
   <div class="grain"></div>
 </section>

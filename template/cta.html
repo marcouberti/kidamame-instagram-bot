@@ -1,13 +1,13 @@
 {#-
   Closing card shared by the promo reel and the fact reel: a tilted wall of illustrations drifting up,
-  the app icon, its name, the tagline, feature chips, "Link in bio" and the site.
+  the app icon, its name, the tagline, feature chips, the App Store and Google Play badges, "Link in bio" and the site.
   Included inside the reel's root element; built by promo.cta_context.
 
   Variables:
     cta.at        when the card comes in       cta.end      end of the video
     cta.slide     0 = cut in (after the promo's flash), else seconds of a carousel swipe from the right
     cta.tagline   words of the line (list of {text, hi, at}, or {br})
-    cta.features  chips, each with .text .at   cta.pill_at  when "Link in bio" pops in
+    cta.features  chips, each with .text .at   cta.pill_at  when the store badges pop in
     cta.tiles     image URLs for the background wall
     handle, app_name
   Keyframes and classes are prefixed with cta- so they do not clash with the page's own.
@@ -51,14 +51,9 @@
     font-weight: 900; font-size: 42px;
   }
   .cta-chip svg { width: 42px; height: 42px; color: #ffc84a; }
-  .cta-pill {
-    margin-top: 56px; display: inline-flex; align-items: center; gap: 20px;
-    background: #ff8a3d; color: #fff; padding: 22px 76px 18px; border-radius: 999px;
-    font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: 70px; line-height: 1.1;
-    box-shadow: 0 18px 40px rgba(0, 0, 0, .35);
-  }
-  .cta-pill svg { width: 58px; height: 58px; margin-top: -4px; }
-  .cta-site { margin-top: 30px; font-weight: 800; font-size: 38px; color: rgba(255, 248, 235, .7); }
+  .cta-badges { margin-top: 110px; display: flex; gap: 32px; justify-content: center; }
+  .cta-badges img { width: 430px; height: auto; display: block; filter: drop-shadow(0 18px 36px rgba(0, 0, 0, .4)); }
+  .cta-site { margin-top: 48px; font-weight: 800; font-size: 38px; color: rgba(255, 248, 235, .7); }
   .cta-site b { color: #fff8eb; }
   @keyframes cta-pop {
     from { opacity: 0; transform: translateY(26px) scale(.8); }
@@ -95,10 +90,12 @@
       {% endfor %}
     </div>
     {% endif %}
-    <div class="cta-pill" style="animation: cta-bounce .55s cubic-bezier(.2, 1.5, .4, 1) {{ c.pill_at }}s both;">
-      Link in bio
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V6M6 11l6-6 6 6"/></svg>
+    <div class="cta-badges">
+      <img src="assets/apple_store_badge.webp" alt="Download on the App Store"
+        style="animation: cta-bounce .55s cubic-bezier(.2, 1.5, .4, 1) {{ c.pill_at }}s both;">
+      <img src="assets/google_play_badge.webp" alt="Get it on Google Play"
+        style="animation: cta-bounce .55s cubic-bezier(.2, 1.5, .4, 1) {{ c.pill_at + 0.15 }}s both;">
     </div>
-    <div class="cta-site" style="animation: cta-rise .4s ease {{ c.pill_at + 0.4 }}s both;">or visit <b>{{ handle }}</b></div>
+    <div class="cta-site" style="animation: cta-rise .4s ease {{ c.pill_at + 0.45 }}s both;">Link in bio &middot; or visit <b>{{ handle }}</b></div>
   </div>
 </section>
