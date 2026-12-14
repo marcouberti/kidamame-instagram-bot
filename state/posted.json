@@ -156,6 +156,21 @@
       "song": "Forest Watchers_2.mp3",
       "facebook_id": "1701670694842112",
       "facebook_permalink": "https://www.facebook.com/reel/1701670694842112"
+    },
+    {
+      "slot": "manual-20261214T224243",
+      "format": "promo",
+      "item_ids": [],
+      "fact_ids": [],
+      "cycle": 1,
+      "published_at": "2026-12-14T22:43:59+00:00",
+      "style": "grid",
+      "hook": "No ads. No noise. | Just *nature*.",
+      "audio": "music",
+      "song": "home_theme.mp3",
+      "facebook_id": "1672822534542114",
+      "facebook_permalink": "https://www.facebook.com/reel/1672822534542114",
+      "facebook_story_id": "2403306400403890"
     }
   ]
 }
