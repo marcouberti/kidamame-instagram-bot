@@ -84,6 +84,22 @@
       "published_at": "2026-12-14T15:05:16+00:00",
       "facebook_id": "757871487405215_122189789996967988",
       "facebook_permalink": "https://www.facebook.com/122189790002967988/posts/122189789996967988"
+    },
+    {
+      "slot": "manual-20261214T150640",
+      "format": "animal",
+      "item_ids": [
+        "alps/marmot"
+      ],
+      "fact_ids": [
+        "alps/marmot/1",
+        "alps/marmot/2",
+        "alps/marmot/3"
+      ],
+      "cycle": 1,
+      "published_at": "2026-12-14T15:07:31+00:00",
+      "facebook_id": "757871487405215_122189791106967988",
+      "facebook_permalink": "https://www.facebook.com/122189790002967988/posts/122189791106967988"
     }
   ]
 }
