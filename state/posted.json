@@ -136,6 +136,26 @@
       "permalink": "https://www.instagram.com/p/Dg8EXUkj1Xq/",
       "facebook_id": "757871487405215_122189809934967988",
       "facebook_permalink": "https://www.facebook.com/122189790002967988/posts/122189809934967988"
+    },
+    {
+      "slot": "manual-20261214T181920",
+      "format": "reel",
+      "item_ids": [
+        "alps/deer",
+        "sonoran/tumbleweed",
+        "australia/hopping_mouse"
+      ],
+      "fact_ids": [
+        "alps/deer/3",
+        "sonoran/tumbleweed/1",
+        "australia/hopping_mouse/3"
+      ],
+      "cycle": 1,
+      "published_at": "2026-12-14T18:21:13+00:00",
+      "audio": "music",
+      "song": "Forest Watchers_2.mp3",
+      "facebook_id": "1701670694842112",
+      "facebook_permalink": "https://www.facebook.com/reel/1701670694842112"
     }
   ]
 }
