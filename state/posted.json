@@ -118,6 +118,24 @@
       "published_at": "2026-12-14T15:10:37+00:00",
       "facebook_id": "1657718878671213",
       "facebook_permalink": "https://www.facebook.com/reel/1657718878671213"
+    },
+    {
+      "slot": "2026-12-14T19:00",
+      "format": "animal",
+      "item_ids": [
+        "amazon/morpho_butterfly"
+      ],
+      "fact_ids": [
+        "amazon/morpho_butterfly/1",
+        "amazon/morpho_butterfly/2",
+        "amazon/morpho_butterfly/3"
+      ],
+      "cycle": 1,
+      "published_at": "2026-12-14T18:11:23+00:00",
+      "media_id": "17906609817655268",
+      "permalink": "https://www.instagram.com/p/Dg8EXUkj1Xq/",
+      "facebook_id": "757871487405215_122189809934967988",
+      "facebook_permalink": "https://www.facebook.com/122189790002967988/posts/122189809934967988"
     }
   ]
 }
