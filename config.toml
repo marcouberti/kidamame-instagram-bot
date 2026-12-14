@@ -79,12 +79,21 @@ fallback = "#3a2a1f"    # warm brown, used when the whole illustration is gray/w
 
 # Reels (prototype): an animated carousel of one animal, vertical video.
 [reel]
-# Soundtrack of reels and promo reels (bot/audio.py): a random track from music_dir
-# (the ambiences of [scenes.*] below, plus any other file there).
-# Animal sounds: a random file from sounds_dir when the closing card arrives, with a fade-out.
+# Soundtrack of reels and promo reels (bot/audio.py), up to three layers:
+#   song      a random song from songs_dir, its quiet intro skipped
+#   ambience  a random nature bed from music_dir (the files directly in it)
+#   sound     a random animal sound from sounds_dir when the closing card arrives, with a fade-out
+# mix: which layers the fact reels get ([promo] mix for the promo):
+#   "ambience" = nature only, "music" = song + ambience under it, "music_only" = song only,
+#   "alternate" = ambience and music in turn (the state records which one each reel had, to compare).
+mix = "alternate"
 music_dir = "data/music"
+songs_dir = "data/music/songs"
 sounds_dir = "data/music/sounds"
-ambience_level = -20.0    # loudness (LUFS) of the bed
+ambience_level = -20.0    # loudness (LUFS) of the ambience when it plays alone
+music_level = -18.0       # loudness (LUFS) of a song
+ambience_under_level = -32.0  # loudness (LUFS) of the ambience under a song: just some air
+duck = 0.35               # the song's volume while the animal sound plays (1 = unchanged)
 sound_level = -12.0       # loudness (LUFS) of the animal sound
 sound_max_seconds = 3.5   # longer sounds are cut...
 sound_fade = 1.0          # ...and every sound fades out over its last second
@@ -102,6 +111,8 @@ placeholders = [
 ]
 
 [promo]
+# Audio of the promo reel: ambience, music, music_only or alternate (see [reel] mix).
+mix = "music"
 # App teaser reel (python -m bot promo): hook -> pitch over an accelerating montage -> closing card.
 # Texts are English. *word* = highlighted in yellow, | = line break. {facts} = number of facts in the app (e.g. 400).
 # Only claims that are true for the app: no ads, no tracking, offline, low stimulation, real animal sounds.

@@ -3,7 +3,7 @@
 Same clean layout as the promo reel: each fact is one short line at the top (words popping in) under the
 animal's name, over the fact's illustration on its sampled color; the illustrations swipe in one after
 the other. Then the closing card shared with the promo (template/cta.html), with an animal sound.
-Soundtrack: a random bed from [reel] music_dir (see audio.py).
+Soundtrack: a song and/or a nature ambience, by [reel] mix, plus an animal sound (see audio.py).
 
 Short facts: data/short_facts.json ({"en": {fact id: "short *hook* line"}}), else [reel] placeholders;
 texts given with --facts win over both.
@@ -119,9 +119,11 @@ def build_reel_context(post: Post, cfg: dict, values: dict[str, str], rc: dict, 
 
 def make_reel(post: Post, cfg: dict, values: dict[str, str], out_dir: Path, items: list[dict],
               music: Optional[Path] = None, rng: Optional[random.Random] = None,
-              texts: Optional[list[str]] = None) -> Path:
+              texts: Optional[list[str]] = None, mix: Optional[str] = None):
     """items: the eligible items, for the closing card's wall of illustrations.
-    texts: short facts to show instead of the facts' own (see short_texts)."""
+    texts: short facts to show instead of the facts' own (see short_texts).
+    mix: ambience, music or music_only (default: [reel] mix; see audio.py). music: the ambience file.
+    Returns (video path, audio plan)."""
     from . import audio
 
     rng = rng or random.Random()
@@ -129,17 +131,18 @@ def make_reel(post: Post, cfg: dict, values: dict[str, str], out_dir: Path, item
     lines = short_texts(post, cfg, texts)
     context = build_reel_context(post, cfg, values, rc, items, rng, lines)
     r = context["reel"]
-    # Soundtrack: a random bed (the animals come from different places), an animal sound when the
-    # closing card cuts in.
-    bed = music or audio.bed_for(cfg, None, rng)
+    # Soundtrack: a song and/or a random ambience (the animals come from different places), and an
+    # animal sound when the closing card cuts in.
+    plan = audio.plan(cfg, mix or audio.configured_mix(cfg, "reel"), r["duration"], rng, bed=music)
     sound = audio.random_sound(cfg, rng)
-    soundtrack = audio.build_soundtrack(cfg, out_dir / "soundtrack.wav", r["duration"],
-                                        [(bed, 0.0, r["duration"])],
+    soundtrack = audio.build_soundtrack(cfg, out_dir / "soundtrack.wav", r["duration"], plan.beds,
                                         [(sound, r["cta_at"] - 0.05)] if sound else [])
-    print("Facts: " + " / ".join(l.replace("*", "") for l in lines) + f" | ambience: {bed.name if bed else 'none'}")
+    print("Facts: " + " / ".join(l.replace("*", "") for l in lines)
+          + f" | audio: {plan.mix} ({plan.describe()}) | sound: {sound.name if sound else 'none'}")
     # Cover image for Instagram: the first fact with its line complete.
     cover_at = min(r["facts"][0]["end"] - 0.4, 2.2)
-    return capture_video("reel.html", context, r["duration"], out_dir, soundtrack, 1.0, cover_at=cover_at)
+    video = capture_video("reel.html", context, r["duration"], out_dir, soundtrack, 1.0, cover_at=cover_at)
+    return video, plan
 
 
 def capture_video(template_name: str, context: dict, duration: float, out_dir: Path,

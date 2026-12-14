@@ -12,7 +12,7 @@ template/captions/           caption template for each format
 data/items.json              animals/plants/places exported from the Unity project, with their facts
 data/short_facts.json        a short hook version of every fact, used by the reels
 data/images/                 covers and fact illustrations
-data/music/                  ambience beds and animal sounds for the reels
+data/music/                  reel audio: nature ambiences, songs/ (music), sounds/ (animal sounds)
 state/posted.json            history of published posts (avoids repeats)
 bot/                         the bot's code
 tools/export_facts.py        exports the facts from the Unity project
@@ -40,7 +40,10 @@ tools/export_facts.py        exports the facts from the Unity project
    first. The bot also avoids the previous post's scene and, for mix and habitat, animals from the
    latest posts.
 
-   Reels are vertical videos of about 15 seconds, with an ambience bed and an animal sound at the end:
+   Reels are vertical videos of about 15 seconds. Their audio has up to three layers: a song
+   (`data/music/songs/`), a nature ambience (alone, or quiet under the song) and an animal sound at the
+   end, with the song dipping while it plays. `[reel] mix` and `[promo] mix` choose the layers;
+   `alternate` switches between nature only and music, and the state records which one each reel had:
    - **reel**: 3 animals from 3 different habitats, one short fact each (`data/short_facts.json`).
      Reels have their own fact cycles, separate from the carousels'.
    - **promo**: the app teaser for parents (hook, montage of illustrations, closing card with the app).
@@ -198,6 +201,8 @@ python -m bot promo --style grid         # styles: classic, grid, wall, tour
 python -m bot reel                       # reel: 3 animals from different places, one short fact each, in out/reel/
 python -m bot reel --items alps/fox,artic/narwhal,savannah/lion   # chosen animals
 python -m bot reel --facts "First *fact*.;Second.;Third."         # short facts written by hand
+python -m bot reel --mix music           # audio: ambience, music (song + ambience) or music_only
+python -m bot promo --mix ambience       # same for the promo
 ```
 
 Previews do not change the state and publish nothing. Next to `caption.txt`, `out/caption_facebook.txt`
@@ -226,8 +231,8 @@ the reel uses the `[reel] placeholders` and prints a warning.
   The available variables and instructions are at the top of `base.html`.
 - **Text and hashtags**: `template/captions/<format>.txt` (also `reel.txt` and `promo.txt`) and
   `[caption]` / `[scenes.*]` in `config.toml`.
-- **Reels**: `[reel]` (facts, timing, audio levels) and `[promo]` (hooks, texts, chips) in `config.toml`;
-  ambience beds and sounds in `data/music/`.
+- **Reels**: `[reel]` (facts, timing, audio mix and levels) and `[promo]` (hooks, texts, chips, audio mix)
+  in `config.toml`; songs, ambience beds and sounds in `data/music/` (see its README).
 - **Facebook**: `[facebook]` in `config.toml`: on/off, the link that replaces `Link in bio`, how many
   hashtags to keep.
 - **Language**: `language` in `config.toml` (en, it, fr, de, es, pt).

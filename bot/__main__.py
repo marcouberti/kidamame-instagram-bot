@@ -141,6 +141,18 @@ def least_recent(options: list[str], used: list[str], rng) -> str:
     return min(options, key=lambda o: (last[o], rng.random()))
 
 
+def video_mix(cfg: dict, kind: str, reels: dict, rng) -> str:
+    """The audio mix of the next reel or promo: [reel] mix / [promo] mix; alternate = ambience and
+    music in turn (the one this kind used least recently)."""
+    from .audio import configured_mix
+
+    mix = configured_mix(cfg, kind)
+    if mix != "alternate":
+        return mix
+    used = [p.get("audio") for p in reels["posts"] if p.get("format") == kind]
+    return least_recent(["ambience", "music"], used, rng)
+
+
 def prepare_video(kind: str, cfg: dict, state: dict, items: list[dict], out) -> dict:
     """Render a reel (3 animals, one short fact each) or the promo reel into out/ (reel.mp4, cover.jpg)."""
     import random
@@ -157,7 +169,7 @@ def prepare_video(kind: str, cfg: dict, state: dict, items: list[dict], out) -> 
         mine = {**reels, "posts": [p for p in reels["posts"] if p.get("format") == "reel"]}
         post = reel_post(eligible, cfg, mine, core.Freshness(eligible, mine, cfg), rng)
         values = build_values(post, cfg, facts_count)
-        make_reel(post, cfg, values, out, eligible, rng=rng)
+        _, plan = make_reel(post, cfg, values, out, eligible, rng=rng, mix=video_mix(cfg, kind, reels, rng))
         extra = {}
         caption = build_caption(post, cfg, values)
         item_ids, fact_ids, cycle = [i["id"] for i in post.items], [e.fact["id"] for e in post.entries], post.cycle
@@ -169,13 +181,18 @@ def prepare_video(kind: str, cfg: dict, state: dict, items: list[dict], out) -> 
         brand = cfg.get("brand", {})
         values = {"handle": brand.get("handle", ""), "app_name": brand.get("app_name", ""),
                   "facts_count": str(max(50, facts_count // 50 * 50))}
-        make_promo(cfg, eligible, values, out, rng=rng, hook=hook, style=style)
+        _, ctx = make_promo(cfg, eligible, values, out, rng=rng, hook=hook, style=style,
+                            mix=video_mix(cfg, kind, reels, rng))
+        plan = ctx["audio"]
         extra = {"style": style, "hook": hook}
         post = core.Post(format="promo", entries=[], cycle=state.get("cycle", 1))
         template = (core.ROOT / "template" / "captions" / "promo.txt").read_text(encoding="utf-8")
         caption = template.format(**values, hashtags=" ".join(build_hashtags(post, cfg))).strip()
         item_ids, fact_ids, cycle = [], [], state.get("cycle", 1)
     (out / "soundtrack.wav").unlink(missing_ok=True)
+    extra["audio"] = plan.mix  # recorded, to compare how reels with and without music do
+    if plan.song:
+        extra["song"] = plan.song
     return {"format": kind, "item_ids": item_ids, "fact_ids": fact_ids, "cycle": cycle,
             "video": "reel.mp4", "cover": "cover.jpg", "caption": caption, **extra}
 
@@ -268,7 +285,7 @@ def cmd_publish(args: argparse.Namespace) -> int:
         "fact_ids": post["fact_ids"],
         "cycle": post["cycle"],
         "published_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        **{k: post[k] for k in ("style", "hook") if k in post},
+        **{k: post[k] for k in ("style", "hook", "audio", "song") if k in post},
     }
     what = f"{post['format']} {', '.join(post['item_ids'])}"
 
@@ -332,7 +349,8 @@ def cmd_reel(args: argparse.Namespace) -> int:
     values = build_values(post, cfg, facts_count)
     music = Path(args.music) if args.music else None
     texts = [x.strip() for x in args.facts.split(";")] if args.facts else None
-    video = make_reel(post, cfg, values, core.OUT_DIR / "reel", eligible, music=music, rng=rng, texts=texts)
+    video, _ = make_reel(post, cfg, values, core.OUT_DIR / "reel", eligible, music=music, rng=rng,
+                         texts=texts, mix=args.mix)
     print(f"Facts: {', '.join(e.fact['id'] for e in post.entries)} | video: {video}")
     return 0
 
@@ -354,7 +372,7 @@ def cmd_promo(args: argparse.Namespace) -> int:
     rng = random.Random(args.seed)
     music = Path(args.music) if args.music else None
     video, _ = make_promo(cfg, core.eligible_items(items, cfg), values, core.OUT_DIR / "promo",
-                          music=music, rng=rng, hook=args.hook, style=args.style)
+                          music=music, rng=rng, hook=args.hook, style=args.style, mix=args.mix)
     print(f"Video: {video}")
     return 0
 
@@ -495,6 +513,9 @@ def main() -> int:
     p.add_argument("--facts", help='Short facts to show, separated by ";" (*word* = highlighted), '
                                    'e.g. "It hears with its *feet*.;..." (default: the facts\' short texts, '
                                    "else [reel] placeholders)")
+    p.add_argument("--mix", choices=("ambience", "music", "music_only"),
+                   help="Audio: nature ambience, a song with the ambience under it, or the song only "
+                        "(default: [reel] mix)")
     p.set_defaults(func=cmd_reel)
 
     p = sub.add_parser("promo")
@@ -502,6 +523,9 @@ def main() -> int:
     p.add_argument("--music", help="Background audio file (default: a random track from [reel] music_dir)")
     p.add_argument("--seed", type=int, help="Random seed, to render the same reel again")
     p.add_argument("--style", help="Montage style: classic, grid, wall, tour (default: random)")
+    p.add_argument("--mix", choices=("ambience", "music", "music_only"),
+                   help="Audio: nature ambience, a song with the ambience under it, or the song only "
+                        "(default: [promo] mix)")
     p.set_defaults(func=cmd_promo)
 
     p = sub.add_parser("refresh-token")

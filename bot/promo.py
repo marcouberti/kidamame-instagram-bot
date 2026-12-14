@@ -352,21 +352,24 @@ def build_promo_context(cfg: dict, items: list[dict], values: dict[str, str], pc
 
 def make_promo(cfg: dict, items: list[dict], values: dict[str, str], out_dir: Path,
                music: Optional[Path] = None, rng: Optional[random.Random] = None,
-               hook: Optional[str] = None, style: Optional[str] = None) -> tuple[Path, dict]:
+               hook: Optional[str] = None, style: Optional[str] = None,
+               mix: Optional[str] = None) -> tuple[Path, dict]:
+    """mix: ambience, music or music_only (default: [promo] mix; see audio.py). music: the ambience file.
+    Returns (video path, context); context["audio"] is the audio plan."""
     rng = rng or random.Random()
     pc = promo_settings(cfg)
     context = build_promo_context(cfg, items, values, pc, rng, hook, style)
     p = context["promo"]
     duration = p["duration"]
 
-    # Soundtrack: one random bed for every style (tour too), and an animal sound
+    # Soundtrack: one song and/or random ambience for every style (tour too), and an animal sound
     # when the montage stops and the app appears.
-    beds = [(music or audio.bed_for(cfg, None, rng), 0.0, duration)]
+    plan = audio.plan(cfg, mix or audio.configured_mix(cfg, "promo"), duration, rng, bed=music)
     sound = audio.random_sound(cfg, rng)
-    soundtrack = audio.build_soundtrack(cfg, out_dir / "soundtrack.wav", duration, beds,
+    soundtrack = audio.build_soundtrack(cfg, out_dir / "soundtrack.wav", duration, plan.beds,
                                         [(sound, p["montage_end"] - 0.05)] if sound else [])
-    names = ", ".join(dict.fromkeys(b[0].name for b in beds if b[0]))
-    print(f"Style: {p['style']} | hook: {context['hook_text']} | ambience: {names or 'none'} | "
+    context["audio"] = plan
+    print(f"Style: {p['style']} | hook: {context['hook_text']} | audio: {plan.mix} ({plan.describe()}) | "
           f"sound: {sound.name if sound else 'none'}")
     video = capture_video("promo.html", context, duration, out_dir, soundtrack, 1.0, cover_at=1.2)
     return video, context
