@@ -153,6 +153,13 @@ link = "www.kidamame.com"
 max_hashtags = 3
 # api_version = "v27.0"   # default: the one in [instagram]
 
+[stories]
+# Every post is also published as a story, right after it: reels as they are, carousels as their cover
+# on a blurred background (story.jpg, "New post!" / "Swipe through it on our profile").
+# Stories take no caption or link through the APIs.
+instagram = true
+facebook = true
+
 # Per scene: display name, hashtags (only the first is used while max_hashtags = 5) and "place":
 # the item whose illustration shows the whole scene (cover of "habitat" posts, never one of their
 # facts). Keys: Unity scene folder names.

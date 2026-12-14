@@ -171,6 +171,15 @@ class Instagram:
             return {"id": container, "permalink": None}
         return self._publish(user_id, container)
 
+    def publish_story(self, image_url: Optional[str] = None, video_url: Optional[str] = None) -> dict:
+        """Publish a story: one JPEG (9:16) or one video (3 to 60 s). Stories take no caption or link.
+        Returns {id, permalink}."""
+        user_id = self.account()["id"]
+        params = {"media_type": "STORIES", **({"video_url": video_url} if video_url else {"image_url": image_url})}
+        container = self._create(user_id, **params)
+        self.wait_ready(container, timeout=900 if video_url else 300)
+        return self._publish(user_id, container)
+
     def _publish(self, user_id: str, container: str) -> dict:
         media_id = self._call("POST", f"{user_id}/media_publish", creation_id=container)["id"]
         try:

@@ -6,6 +6,8 @@ the public URLs of the media branch (Facebook only fetches URLs that its crawler
   Carousel  each image is uploaded as an unpublished photo, then one feed post attaches them all.
   Reel      /{page}/video_reels: start, upload the mp4 to rupload.facebook.com, finish with
             video_state=PUBLISHED, then wait until Facebook has processed and published it.
+  Story     an unpublished photo, then /{page}/photo_stories; or /{page}/video_stories like a reel.
+            A story needs its own upload: media already used in a post cannot be reused.
 
 The token needs pages_show_list, pages_read_engagement and pages_manage_posts.
 """
@@ -126,16 +128,11 @@ class Facebook:
         post_id = self._call("POST", f"{page_id}/feed", message=message, **attached)["id"]
         return {"id": post_id, "permalink": self._permalink(post_id) or f"https://www.facebook.com/{post_id}"}
 
-    def video_status(self, video_id: str) -> dict:
-        return self._call("GET", video_id, fields="status").get("status", {})
-
-    def publish_reel(self, video: Path, description: str, cover: Optional[Path] = None,
-                     timeout: int = 900) -> dict:
-        """Publish a reel from a local mp4 (9:16, 3 to 90 s). Returns {id, permalink}."""
+    def _upload_video(self, edge: str, video: Path) -> str:
+        """Start an upload session on /{page}/{edge}, send the file, return the video id."""
         page_id = self.page()["id"]
-        start = self._call("POST", f"{page_id}/video_reels", upload_phase="start")
+        start = self._call("POST", f"{page_id}/{edge}", upload_phase="start")
         video_id = str(start["video_id"])
-
         data = video.read_bytes()
         req = urllib.request.Request(
             start.get("upload_url") or f"{RUPLOAD}/{self.api_version}/{video_id}",
@@ -145,6 +142,30 @@ class Facebook:
                      "Content-Type": "application/octet-stream"},
         )
         self._send(req, f"Upload of {video.name}", timeout=600)
+        return video_id
+
+    def publish_story(self, path: Path) -> dict:
+        """Publish a Page story from a local JPEG or mp4 (9:16, video 3 to 60 s). Returns {id, permalink}."""
+        page_id = self.page()["id"]
+        if path.suffix.lower() in (".mp4", ".mov"):
+            video_id = self._upload_video("video_stories", path)
+            result = self._call("POST", f"{page_id}/video_stories", upload_phase="finish", video_id=video_id)
+        else:
+            photo = self._call("POST", f"{page_id}/photos", files={"source": path}, published="false")
+            result = self._call("POST", f"{page_id}/photo_stories", photo_id=photo["id"])
+        if not result.get("success", True):
+            raise FacebookError(f"Story not published: {json.dumps(result)[:300]}")
+        post_id = str(result.get("post_id") or "")
+        return {"id": post_id, "permalink": f"https://www.facebook.com/{post_id}" if post_id else None}
+
+    def video_status(self, video_id: str) -> dict:
+        return self._call("GET", video_id, fields="status").get("status", {})
+
+    def publish_reel(self, video: Path, description: str, cover: Optional[Path] = None,
+                     timeout: int = 900) -> dict:
+        """Publish a reel from a local mp4 (9:16, 3 to 90 s). Returns {id, permalink}."""
+        page_id = self.page()["id"]
+        video_id = self._upload_video("video_reels", video)
 
         if cover:  # optional: the reel's cover; Facebook picks a frame if this fails
             try:

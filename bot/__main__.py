@@ -103,6 +103,11 @@ def cmd_prepare(args: argparse.Namespace) -> int:
     values = build_values(post, cfg, facts_count)
     caption = build_caption(post, cfg, values)
     slides = render_carousel(post, cfg, values, out)
+    story = None
+    if stories_wanted(cfg):
+        from .story import make_story_image
+
+        story = make_story_image(out / slides[0], out / "story.jpg").name
 
     record = {
         "format": post.format,
@@ -111,6 +116,7 @@ def cmd_prepare(args: argparse.Namespace) -> int:
         "cycle": post.cycle,
         "slides": slides,
         "caption": caption,
+        **({"story": story} if story else {}),
     }
     return finish_prepare(record, args, out)
 
@@ -139,6 +145,14 @@ def least_recent(options: list[str], used: list[str], rng) -> str:
         if u in last:
             last[u] = n
     return min(options, key=lambda o: (last[o], rng.random()))
+
+
+def stories_wanted(cfg: dict, platform: str = "") -> bool:
+    """[stories]: every post is also published as a story (on Instagram and/or Facebook)."""
+    st = cfg.get("stories", {})
+    if platform:
+        return bool(st.get(platform, True))
+    return bool(st.get("instagram", True) or st.get("facebook", True))
 
 
 def video_mix(cfg: dict, kind: str, reels: dict, rng) -> str:
@@ -194,7 +208,8 @@ def prepare_video(kind: str, cfg: dict, state: dict, items: list[dict], out) -> 
     if plan.song:
         extra["song"] = plan.song
     return {"format": kind, "item_ids": item_ids, "fact_ids": fact_ids, "cycle": cycle,
-            "video": "reel.mp4", "cover": "cover.jpg", "caption": caption, **extra}
+            "video": "reel.mp4", "cover": "cover.jpg", "caption": caption, **extra,
+            **({"story": "reel.mp4"} if stories_wanted(cfg) else {})}
 
 
 def wait_until_reachable(url: str, attempts: int = 6) -> None:
@@ -306,6 +321,20 @@ def cmd_publish(args: argparse.Namespace) -> int:
         core.save_state(state)
 
     failed = False
+    story = post.get("story")
+    if client and story and stories_wanted(cfg, "instagram"):
+        try:
+            url = f"{args.base_url.rstrip('/')}/{story}"
+            kind = {"video_url": url} if story.endswith(".mp4") else {"image_url": url}
+            result = client.publish_story(**kind)
+            print(f"Instagram story published: {result['id']}")
+            record["instagram_story_id"] = result["id"]
+        except InstagramError as exc:
+            print(f"Instagram story FAILED: {exc}", file=sys.stderr)
+            record["instagram_story_error"] = str(exc)[:300]
+            failed = True
+        core.save_state(state)
+
     if fb:
         try:
             if post.get("video"):
@@ -320,6 +349,17 @@ def cmd_publish(args: argparse.Namespace) -> int:
                 return 1  # nothing was published: the slot stays due
             record["facebook_error"] = str(exc)[:300]
             failed = True
+        else:
+            if story and stories_wanted(cfg, "facebook"):
+                core.save_state(state)  # the Facebook post is out: record it before the story
+                try:
+                    result = fb.publish_story(core.OUT_DIR / story)
+                    print(f"Facebook story published: {result['id']}")
+                    record["facebook_story_id"] = result["id"]
+                except (FacebookError, OSError) as exc:
+                    print(f"Facebook story FAILED: {exc}", file=sys.stderr)
+                    record["facebook_story_error"] = str(exc)[:300]
+                    failed = True
     core.save_state(state)
     return 1 if failed else 0
 

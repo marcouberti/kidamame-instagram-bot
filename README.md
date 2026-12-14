@@ -60,6 +60,12 @@ tools/export_facts.py        exports the facts from the Unity project
    The caption is the Instagram one with `Link in bio` replaced by the link and fewer hashtags (`[facebook]`).
    If Facebook fails the Instagram post still counts: the run turns red and the error is in the log and in
    the post's `facebook_error` in the state.
+7. Every post is also published as a story, on Instagram right after its post and on Facebook right after
+   its own (`[stories]`). A reel's story is the reel itself; a carousel's is `story.jpg`, its cover as a
+   card on a blurred background with "New post!" (and sparkles) and "Swipe through it on our profile" (stories take no
+   caption or link through the APIs). A failed story turns the run red but never repeats the post
+   (`instagram_story_error` / `facebook_story_error` in the state). Highlights cannot be managed through
+   the API: add the stories to them by hand from the archive.
 
 ## Setup (once)
 
@@ -235,6 +241,8 @@ the reel uses the `[reel] placeholders` and prints a warning.
   `[caption]` / `[scenes.*]` in `config.toml`.
 - **Reels**: `[reel]` (facts, timing, audio mix and levels) and `[promo]` (hooks, texts, chips, audio mix)
   in `config.toml`; songs, ambience beds and sounds in `data/music/` (see its README).
+- **Stories**: `[stories]` in `config.toml` (on/off for Instagram and Facebook); the carousel story image
+  is drawn in `bot/story.py`.
 - **Facebook**: `[facebook]` in `config.toml`: on/off, the link that replaces `Link in bio`, how many
   hashtags to keep.
 - **Language**: `language` in `config.toml` (en, it, fr, de, es, pt).
