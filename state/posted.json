@@ -265,6 +265,28 @@
       "facebook_id": "1982261869423206",
       "facebook_permalink": "https://www.facebook.com/reel/1982261869423206",
       "facebook_story_id": "1033177576510939"
+    },
+    {
+      "slot": "manual-20261215T091439",
+      "format": "mix",
+      "item_ids": [
+        "sonoran/desert_tarantula",
+        "artic/puffin",
+        "amazon/anaconda"
+      ],
+      "fact_ids": [
+        "sonoran/desert_tarantula/3",
+        "artic/puffin/3",
+        "amazon/anaconda/2"
+      ],
+      "cycle": 1,
+      "published_at": "2026-12-15T09:15:04+00:00",
+      "media_id": "18043243646908308",
+      "permalink": "https://www.instagram.com/p/Dg9rw-tl5pn/",
+      "instagram_story_id": "17992639821090083",
+      "facebook_id": "757871487405215_122189893196967988",
+      "facebook_permalink": "https://www.facebook.com/122189790002967988/posts/122189893196967988",
+      "facebook_story_id": "1477025457223475"
     }
   ]
 }
