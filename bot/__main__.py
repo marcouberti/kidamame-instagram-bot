@@ -20,6 +20,9 @@ Commands:
   check-token                  Check IG_ACCESS_TOKEN: length, prefix and the account it publishes to.
   check-fb-token               Check FB_PAGE_TOKEN: a Page token, its Page, permissions and expiry.
   merge-state FILE             Add to state/posted.json the posts of FILE it does not have yet (by slot).
+  linkedin [NAME]               Render the LinkedIn carousel data/linkedin/NAME.toml into out/linkedin/NAME/
+                               (slides, carousel.pdf, caption.txt), to post by hand.
+                               Without NAME: list the carousels.
   archive [--dry-run]          Save the published post of out/ as a GitHub release (video or slides + captions),
                                keeping the newest [archive] keep. Needs gh and GH_TOKEN.
 """
@@ -597,6 +600,23 @@ def cmd_merge_state(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_linkedin(args: argparse.Namespace) -> int:
+    from .linkedin import make_linkedin, topics
+
+    if not args.name:
+        print("Carousels (data/linkedin/):", ", ".join(topics()) or "none")
+        return 0
+    out = core.OUT_DIR / "linkedin" / args.name
+    shutil.rmtree(out, ignore_errors=True)
+    out.mkdir(parents=True)
+    names = make_linkedin(args.name, core.load_config(), out)
+    print(f"{len(names)} slides + carousel.pdf in {out}")
+    for key in ("caption", "comment"):
+        if (out / f"{key}.txt").exists():
+            print("-" * 60 + f"\n{key}:\n" + (out / f"{key}.txt").read_text(encoding="utf-8").strip())
+    return 0
+
+
 def cmd_archive(args: argparse.Namespace) -> int:
     from .archive import archive
 
@@ -683,6 +703,10 @@ def main() -> int:
     p = sub.add_parser("merge-state")
     p.add_argument("file", help="A posted.json with the posts to add")
     p.set_defaults(func=cmd_merge_state)
+
+    p = sub.add_parser("linkedin")
+    p.add_argument("name", nargs="?", help="A file of data/linkedin/ without .toml, e.g. sample")
+    p.set_defaults(func=cmd_linkedin)
 
     p = sub.add_parser("archive")
     p.add_argument("--dry-run", action="store_true", help="Write out/release.md and print it, create nothing")

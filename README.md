@@ -206,6 +206,20 @@ that Instagram accepts it.
 
 Posts published on demand do not take the place of the calendar's: the scheduled slot still goes out.
 
+### LinkedIn carousels
+
+Made once in a while and posted by hand. Each one is a file in `data/linkedin/` (see the comments in
+`sample.toml`): every slide is an illustration of the app, whole and large (an animal's title picture or a
+fact's), with one short line under it; the last one shows the app with the store badges.
+
+```bash
+python -m bot linkedin                   # the carousels in data/linkedin/
+python -m bot linkedin sample            # out/linkedin/sample/: slide_N.jpg and carousel.pdf
+```
+
+On LinkedIn: start a post, **Add a document**, upload `carousel.pdf`. If the file has a `caption` (and a
+`comment` for the link: LinkedIn shows fewer posts with links), they are in `caption.txt` / `comment.txt`.
+
 ## Local use
 
 ```bash
@@ -264,6 +278,8 @@ the reel uses the `[reel] placeholders` and prints a warning.
   in `config.toml`; songs, ambience beds and sounds in `data/music/` (see its README).
 - **Stories**: `[stories]` in `config.toml` (on/off for Instagram and Facebook); the carousel story image
   is drawn in `bot/story.py`.
+- **LinkedIn carousels**: `data/linkedin/<name>.toml` (lines and illustrations) and
+  `template/linkedin.html` (the look).
 - **Archive**: `[archive]` in `config.toml`: on/off and how many releases to keep.
 - **Facebook**: `[facebook]` in `config.toml`: on/off, the link that replaces `Link in bio`, how many
   hashtags to keep.

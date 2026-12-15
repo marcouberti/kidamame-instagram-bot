@@ -1,0 +1,38 @@
+# A LinkedIn carousel: python -m bot linkedin sample  ->  out/linkedin/sample/ (slides + carousel.pdf)
+#
+# Every slide is an illustration of the app, whole, with one short line under it:
+#   image   an animal's title illustration ("alps/fox") or a fact's ("alps/fox/2"): ids in data/items.json
+#   title   the line, *word* = highlighted, \n = new line (two lines at most);  size = font size (default 92)
+#   text    a smaller line under it (optional)
+#   bg      the dark color the picture melts into, e.g. "#1c2f45" (default: sampled from the picture)
+#   type    "image" (default) or "end" (the app: icon, store badges, site)
+#
+# Optional, BEFORE the first [[slides]]: caption = "..." (the post) and comment = "..." (first comment).
+# {app_name}, {facts_count} and {link} are filled in.
+
+[[slides]]
+image = "savannah/rhino"
+title = "No ads. No tracking.\n*On purpose.*"
+
+[[slides]]
+image = "savannah/zebra"
+title = "The child is\n*not the product.*"
+
+[[slides]]
+image = "artic/polar_bear"
+title = "*Calm* by design."
+
+[[slides]]
+image = "sonoran/bald_eagle"
+bg = "#1b2e46"
+title = "Works *offline.*"
+text = "Perfect for flights and road trips."
+
+[[slides]]
+image = "sonoran/sonoran_desert"
+title = "{facts_count}+ *wild facts*\nto discover."
+
+[[slides]]
+type = "end"
+image = "australia/uluru"
+title = "A calm nature app\nfor *curious kids*"

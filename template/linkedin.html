@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+{#-
+  Kidamame LinkedIn carousel: the app's illustration whole (square, never cropped) on the top 80% of the
+  page, melting into its own dark tone, with one short line under it.
+  Posted by hand on LinkedIn as a PDF (python -m bot linkedin, see bot/linkedin.py).
+  Every <section class="slide"> is one page, 1080x1350 (4:5).
+
+  Variables:
+    slides        the slides of data/linkedin/<name>.toml, each with:
+                    .type         "image" or "end" (the app: icon, badges, site)
+                    .image        illustration URL;  .bg  its sampled dark tone, "r, g, b"
+                    .title .text  HTML-safe, *word* already turned into <em>word</em>; line breaks kept
+                    .size         title font size in px
+                    .page / .pages
+    handle        e.g. "www.kidamame.com"
+    app_name      e.g. "Kidamame Discovery"
+  Helper: mask(start, end), eased mask (see template/base.html).
+-#}
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: "Baloo 2"; font-weight: 400 800; src: url("fonts/Baloo2-Variable.ttf"); }
+  @font-face { font-family: "Nunito"; font-weight: 800; src: url("fonts/Nunito-ExtraBold.ttf"); }
+  @font-face { font-family: "Nunito"; font-weight: 900; src: url("fonts/Nunito-Black.ttf"); }
+
+  :root { --cream: #fff8eb; --muted: rgba(255, 248, 235, .72); --yellow: #ffc84a; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  .slide {
+    position: relative; width: 1080px; height: 1350px; overflow: hidden; isolation: isolate;
+    font-family: "Nunito", sans-serif; color: var(--cream);
+  }
+  .art { position: absolute; left: 0; top: 0; width: 1080px; height: 1080px; display: block; }
+  .grain {
+    position: absolute; inset: 0; z-index: 5; pointer-events: none;
+    background: url("assets/grain.svg"); background-size: 256px 256px; opacity: .07; mix-blend-mode: overlay;
+  }
+
+  /* Brand badge, top left: app icon + app name, as on the Instagram covers (base.html). */
+  .top-tag {
+    position: absolute; top: 56px; left: 64px; z-index: 2;
+    display: flex; align-items: center; gap: 14px;
+    background: rgba(0, 0, 0, .3); backdrop-filter: blur(10px);
+    padding: 10px 30px 10px 10px; border-radius: 999px;
+    font-weight: 900; font-size: 30px; letter-spacing: 1px;
+  }
+  .top-tag img { width: 52px; height: 52px; border-radius: 50%; display: block; }
+
+  h1 {
+    white-space: pre-line; font-family: "Baloo 2", sans-serif; font-weight: 800;
+    line-height: 1.02; letter-spacing: -1.5px;
+  }
+  h1 em, .text em { font-style: normal; color: var(--yellow); }
+  .text { margin-top: 14px; white-space: pre-line; font-weight: 800; font-size: 38px; line-height: 1.35; color: var(--muted); }
+
+  .copy { position: absolute; left: 72px; right: 72px; bottom: 64px; display: flex; align-items: flex-end; gap: 40px; }
+  .copy .words { flex: 1; }
+  .next {
+    flex-shrink: 0; width: 88px; height: 88px; border-radius: 50%;
+    background: var(--yellow) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232b2620' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h13M12 5l7 7-7 7'/%3E%3C/svg%3E") center / 44px no-repeat;
+  }
+
+  /* End page: the same, centred, with the app. */
+  .end .copy { display: block; text-align: center; bottom: 60px; }
+  .end .icon { width: 150px; height: 150px; border-radius: 36px; box-shadow: 0 18px 44px rgba(0, 0, 0, .4); }
+  .end .app { margin-top: 20px; font-weight: 900; font-size: 28px; letter-spacing: 4px; text-transform: uppercase; color: #ffb27a; }
+  .end h1 { margin-top: 10px; }
+  .badges { margin-top: 34px; display: flex; gap: 26px; justify-content: center; }
+  .badges img { width: 310px; display: block; }
+  .site { margin-top: 26px; font-weight: 900; font-size: 34px; }
+</style>
+</head>
+<body>
+{% for s in slides %}
+<section class="slide {{ s.type }}" style="background: rgb({{ s.bg }})">
+  {% set from, to = (30, 78) if s.type == "end" else (72, 100) %}
+  <img class="art" src="{{ s.image }}" alt="" style="-webkit-mask-image: {{ mask(from, to) }}; mask-image: {{ mask(from, to) }};">
+  {% if s.type != "end" %}<div class="top-tag"><img src="assets/app_icon.png" alt="">{{ app_name }}</div>{% endif %}
+  <div class="copy">
+    {% if s.type == "end" %}
+    <img class="icon" src="assets/app_icon.png" alt="">
+    <div class="app">{{ app_name }}</div>
+    <h1 style="font-size: {{ s.size }}px">{{ s.title }}</h1>
+    {% if s.text %}<div class="text">{{ s.text }}</div>{% endif %}
+    <div class="badges">
+      <img src="assets/apple_store_badge.webp" alt="Download on the App Store">
+      <img src="assets/google_play_badge.webp" alt="Get it on Google Play">
+    </div>
+    <div class="site">{{ handle }}</div>
+    {% else %}
+    <div class="words">
+      <h1 style="font-size: {{ s.size }}px">{{ s.title }}</h1>
+      {% if s.text %}<div class="text">{{ s.text }}</div>{% endif %}
+    </div>
+    {% if s.page < s.pages %}<div class="next"></div>{% endif %}
+    {% endif %}
+  </div>
+  <div class="grain"></div>
+</section>
+{% endfor %}
+</body>
+</html>
