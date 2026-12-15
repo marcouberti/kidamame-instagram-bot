@@ -307,6 +307,26 @@
       "facebook_id": "1504666654906305",
       "facebook_permalink": "https://www.facebook.com/reel/1504666654906305",
       "facebook_story_id": "1430069732256564"
+    },
+    {
+      "slot": "2026-12-15T19:00",
+      "format": "animal",
+      "item_ids": [
+        "australia/glowing_scorpion"
+      ],
+      "fact_ids": [
+        "australia/glowing_scorpion/1",
+        "australia/glowing_scorpion/2",
+        "australia/glowing_scorpion/3"
+      ],
+      "cycle": 1,
+      "published_at": "2026-12-15T18:01:44+00:00",
+      "media_id": "17939291544420309",
+      "permalink": "https://www.instagram.com/p/Dg-oChfCVqN/",
+      "instagram_story_id": "18191342542419424",
+      "facebook_id": "757871487405215_122189940482967988",
+      "facebook_permalink": "https://www.facebook.com/122189790002967988/posts/122189940482967988",
+      "facebook_story_id": "1537514358199104"
     }
   ]
 }
