@@ -287,6 +287,26 @@
       "facebook_id": "757871487405215_122189893196967988",
       "facebook_permalink": "https://www.facebook.com/122189790002967988/posts/122189893196967988",
       "facebook_story_id": "1477025457223475"
+    },
+    {
+      "slot": "manual-20261215T110553",
+      "format": "reel",
+      "item_ids": [
+        "amazon/jaguar",
+        "artic/polar_bear",
+        "alps/hare"
+      ],
+      "fact_ids": [
+        "amazon/jaguar/2",
+        "artic/polar_bear/2",
+        "alps/hare/3"
+      ],
+      "cycle": 1,
+      "published_at": "2026-12-15T11:07:02+00:00",
+      "audio": "ambience",
+      "facebook_id": "1504666654906305",
+      "facebook_permalink": "https://www.facebook.com/reel/1504666654906305",
+      "facebook_story_id": "1430069732256564"
     }
   ]
 }
