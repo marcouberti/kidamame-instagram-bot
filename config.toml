@@ -12,7 +12,8 @@ times = ["19:00"]
 #   reel                     a reel: 3 animals from different places, one short fact each
 #   promo                    the app teaser reel for parents (style and hook rotate)
 #   rush                     a reel: the fact reel with 20 animals, faster and faster
-week = { mon = "animal", tue = "reel", wed = "mix", fri = "habitat", sun = "promo" }
+# While growing the audience: reels most days (they reach people who do not follow yet), carousels in between.
+week = { mon = "reel", tue = "animal", wed = "reel", thu = "mix", fri = "rush", sat = "habitat", sun = "promo" }
 # If GitHub runs late, a slot can still be published up to this many hours after its time.
 max_delay_hours = 4
 

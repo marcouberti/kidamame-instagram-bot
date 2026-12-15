@@ -1,7 +1,7 @@
 # Kidamame Instagram bot
 
 Automatically publishes nature facts from the Kidamame Discovery app to Instagram (@kidamame.official)
-and to the Kidamame Facebook Page: three carousels and two reels a week. It runs for free on GitHub Actions.
+and to the Kidamame Facebook Page: a post every day, four reels and three carousels a week. It runs for free on GitHub Actions.
 
 ```
 config.toml                  schedule, language, hashtags, scene names
@@ -27,7 +27,7 @@ tools/export_facts.py        exports the facts from the Unity project
 
    | Mon | Tue | Wed | Thu | Fri | Sat | Sun |
    |---|---|---|---|---|---|---|
-   | animal carousel | reel | mix carousel | – | habitat carousel | – | promo reel |
+   | reel | animal carousel | reel | mix carousel | rush reel | habitat carousel | promo reel |
 
 2. Carousels come in three formats (with `carousel` in the calendar the format is random, weighted by `[formats]`):
    - **animal**: one animal/plant with 3 of its facts.
