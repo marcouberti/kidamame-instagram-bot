@@ -149,3 +149,13 @@ jobs:
             sleep $((attempt * 5))
           done
           exit 1
+
+      # Archive of the latest posts as GitHub releases (see [archive] in config.toml), to reuse them
+      # elsewhere by hand. Never fails the run: the post is out and recorded already.
+      - name: Archive as a release
+        if: ${{ !cancelled() && (steps.publish.outcome == 'success' || steps.publish.outcome == 'failure') && !inputs.dry_run }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: python -m bot archive

@@ -184,6 +184,13 @@ max_hashtags = 3
 instagram = true
 facebook = true
 
+[archive]
+# Every published post is also saved as a GitHub release of this repo (public, like the repo), to reuse it
+# by hand on TikTok, LinkedIn...: the video or slides attached, both captions ready to copy in the notes.
+# Only the newest `keep` are kept: older releases and their tags are deleted.
+enabled = true
+keep = 20
+
 # Per scene: display name, hashtags (only the first is used while max_hashtags = 5) and "place":
 # the item whose illustration shows the whole scene (cover of "habitat" posts, never one of their
 # facts). Keys: Unity scene folder names.

@@ -20,6 +20,8 @@ Commands:
   check-token                  Check IG_ACCESS_TOKEN: length, prefix and the account it publishes to.
   check-fb-token               Check FB_PAGE_TOKEN: a Page token, its Page, permissions and expiry.
   merge-state FILE             Add to state/posted.json the posts of FILE it does not have yet (by slot).
+  archive [--dry-run]          Save the published post of out/ as a GitHub release (video or slides + captions),
+                               keeping the newest [archive] keep. Needs gh and GH_TOKEN.
 """
 
 from __future__ import annotations
@@ -595,6 +597,15 @@ def cmd_merge_state(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_archive(args: argparse.Namespace) -> int:
+    from .archive import archive
+
+    post = json.loads((core.OUT_DIR / "post.json").read_text(encoding="utf-8"))
+    fb_file = core.OUT_DIR / "caption_facebook.txt"
+    fb_caption = fb_file.read_text(encoding="utf-8") if fb_file.exists() else None
+    return archive(post, core.load_state(), core.load_config(), core.OUT_DIR, fb_caption, dry_run=args.dry_run)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(prog="python -m bot", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -672,6 +683,10 @@ def main() -> int:
     p = sub.add_parser("merge-state")
     p.add_argument("file", help="A posted.json with the posts to add")
     p.set_defaults(func=cmd_merge_state)
+
+    p = sub.add_parser("archive")
+    p.add_argument("--dry-run", action="store_true", help="Write out/release.md and print it, create nothing")
+    p.set_defaults(func=cmd_archive)
 
     args = parser.parse_args()
     return args.func(args)

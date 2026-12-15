@@ -69,6 +69,18 @@ tools/export_facts.py        exports the facts from the Unity project
    caption or link through the APIs). A failed story turns the run red but never repeats the post
    (`instagram_story_error` / `facebook_story_error` in the state). Highlights cannot be managed through
    the API: add the stories to them by hand from the archive.
+8. Last, it saves the post as a release of this repo (`[archive]`), to reuse it by hand on TikTok,
+   LinkedIn and the like: the video and cover (or the slides) attached, and both captions ready to copy in
+   the notes, the Instagram one with `Link in bio` (for TikTok) and the Facebook one with the link (for
+   LinkedIn). Only the newest 20 are kept: older releases and their tags are deleted. Release files stay
+   out of the git history, so the repo does not grow. Releases are public, like the repo. A failed archive
+   never turns the run red.
+
+### Reusing the posts elsewhere
+
+Open the repo's **Releases** page (also from the phone): every post has its own, titled with date,
+format and animal. Download `reel.mp4` (or the slides), copy the caption from the notes and post it by
+hand. They are the original files, without the watermark Instagram adds to downloaded reels.
 
 ## Setup (once)
 
@@ -218,6 +230,7 @@ python -m bot promo --mix ambience       # same for the promo
 python -m bot rush                       # rush reel: 20 animals, faster and faster, in out/rush/ (+ caption.txt)
 python -m bot rush --count 15 --song "Forest Watchers_2"
 python -m bot rush --items savannah/lion,artic/orca,alps/fox     # chosen animals, in this order
+python -m bot archive --dry-run          # the release notes of the published post in out/ (out/release.md)
 ```
 
 Previews do not change the state and publish nothing. Next to `caption.txt`, `out/caption_facebook.txt`
@@ -251,6 +264,7 @@ the reel uses the `[reel] placeholders` and prints a warning.
   in `config.toml`; songs, ambience beds and sounds in `data/music/` (see its README).
 - **Stories**: `[stories]` in `config.toml` (on/off for Instagram and Facebook); the carousel story image
   is drawn in `bot/story.py`.
+- **Archive**: `[archive]` in `config.toml`: on/off and how many releases to keep.
 - **Facebook**: `[facebook]` in `config.toml`: on/off, the link that replaces `Link in bio`, how many
   hashtags to keep.
 - **Language**: `language` in `config.toml` (en, it, fr, de, es, pt).
