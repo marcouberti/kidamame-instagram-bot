@@ -351,6 +351,29 @@
       "facebook_id": "1452729983517357",
       "facebook_permalink": "https://www.facebook.com/reel/1452729983517357",
       "facebook_story_id": "2160234324856207"
+    },
+    {
+      "slot": "2026-12-16T19:00",
+      "format": "reel",
+      "item_ids": [
+        "savannah/ostrich",
+        "sonoran/puma",
+        "alps/fox"
+      ],
+      "fact_ids": [
+        "savannah/ostrich/2",
+        "sonoran/puma/2",
+        "alps/fox/2"
+      ],
+      "cycle": 1,
+      "published_at": "2026-12-16T18:02:50+00:00",
+      "audio": "ambience",
+      "media_id": "18119621981132487",
+      "permalink": "https://www.instagram.com/reel/DhBM7lJhOMX/",
+      "instagram_story_id": "17960750898285913",
+      "facebook_id": "1916431149512753",
+      "facebook_permalink": "https://www.facebook.com/reel/1916431149512753",
+      "facebook_story_id": "1175789725413046"
     }
   ]
 }
