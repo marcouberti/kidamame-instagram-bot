@@ -327,6 +327,30 @@
       "facebook_id": "757871487405215_122189940482967988",
       "facebook_permalink": "https://www.facebook.com/122189790002967988/posts/122189940482967988",
       "facebook_story_id": "1537514358199104"
+    },
+    {
+      "slot": "manual-20261216T100243",
+      "format": "reel",
+      "item_ids": [
+        "australia/perentie",
+        "sonoran/pronghorn",
+        "artic/puffin"
+      ],
+      "fact_ids": [
+        "australia/perentie/1",
+        "sonoran/pronghorn/1",
+        "artic/puffin/2"
+      ],
+      "cycle": 1,
+      "published_at": "2026-12-16T10:04:18+00:00",
+      "audio": "music",
+      "song": "Forest Watchers_2.mp3",
+      "media_id": "18039188621669977",
+      "permalink": "https://www.instagram.com/reel/DhAWK5-Blfe/",
+      "instagram_story_id": "18110114483344674",
+      "facebook_id": "1452729983517357",
+      "facebook_permalink": "https://www.facebook.com/reel/1452729983517357",
+      "facebook_story_id": "2160234324856207"
     }
   ]
 }
