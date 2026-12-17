@@ -374,6 +374,28 @@
       "facebook_id": "1916431149512753",
       "facebook_permalink": "https://www.facebook.com/reel/1916431149512753",
       "facebook_story_id": "1175789725413046"
+    },
+    {
+      "slot": "2026-12-17T19:00",
+      "format": "mix",
+      "item_ids": [
+        "australia/kangaroo_sign",
+        "amazon/dart_frog",
+        "sonoran/great_horned_owl"
+      ],
+      "fact_ids": [
+        "australia/kangaroo_sign/3",
+        "amazon/dart_frog/2",
+        "sonoran/great_horned_owl/1"
+      ],
+      "cycle": 1,
+      "published_at": "2026-12-17T18:01:56+00:00",
+      "media_id": "18083385356406532",
+      "permalink": "https://www.instagram.com/p/DhDxqD4keac/",
+      "instagram_story_id": "18587252050073643",
+      "facebook_id": "757871487405215_122190176774967988",
+      "facebook_permalink": "https://www.facebook.com/122189790002967988/posts/122190176774967988",
+      "facebook_story_id": "4610712352482636"
     }
   ]
 }
