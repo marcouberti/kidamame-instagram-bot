@@ -117,7 +117,7 @@ placeholders = [
 [promo]
 # Audio of the promo reel: ambience, music, music_only or alternate (see [reel] mix).
 mix = "music"
-# App teaser reel (python -m bot promo): hook -> pitch over an accelerating montage -> closing card.
+# App teaser reel (python -m bot promo): hook -> pitch over a montage of illustrations -> closing card.
 # Texts are English. *word* = highlighted in yellow, | = line break. {facts} = number of facts in the app (e.g. 400).
 # Only claims that are true for the app: no ads, no tracking, offline, low stimulation, real animal sounds.
 hooks = [

@@ -66,7 +66,8 @@
   .end .app { margin-top: 20px; font-weight: 900; font-size: 28px; letter-spacing: 4px; text-transform: uppercase; color: #ffb27a; }
   .end h1 { margin-top: 10px; }
   .badges { margin-top: 34px; display: flex; gap: 26px; justify-content: center; }
-  .badges img { width: 310px; display: block; }
+  /* Official US badges: same height, each its own width (Google's is longer). */
+  .badges img { height: 104px; width: auto; display: block; }
   .site { margin-top: 26px; font-weight: 900; font-size: 34px; }
 </style>
 </head>
@@ -83,8 +84,8 @@
     <h1 style="font-size: {{ s.size }}px">{{ s.title }}</h1>
     {% if s.text %}<div class="text">{{ s.text }}</div>{% endif %}
     <div class="badges">
-      <img src="assets/apple_store_badge.webp" alt="Download on the App Store">
-      <img src="assets/google_play_badge.webp" alt="Get it on Google Play">
+      <img src="assets/app_store_badge_us.svg" alt="Download on the App Store">
+      <img src="assets/google_play_badge_us.svg" alt="Get it on Google Play">
     </div>
     <div class="site">{{ handle }}</div>
     {% else %}

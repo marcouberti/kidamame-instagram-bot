@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 {#-
   Kidamame promo reel: app teaser for parents, vertical 1080x1920.
-  Hook line -> pitch line, over a montage of illustrations that keeps speeding up -> closing card.
+  Hook line -> pitch line, over a montage of illustrations -> closing card.
 
   Captured frame by frame: the bot pauses every animation and seeks it to the frame time,
   so all motion must be CSS animations (no JavaScript timers). Times are in seconds.
@@ -10,6 +10,7 @@
     promo.style         montage style: template/promo/<style>.html draws it from promo.data,
                         promo.css holds its generated keyframes (see bot/promo.py)
     promo.montage_end   when the montage stops and the closing card comes in (= promo.cta_at)
+    promo.flash         white flash when the montage stops (the calm styles dissolve instead)
     promo.hook          .words (list of {text, hi, at}, or {br} for a line break) .end
     promo.pitch         .title (words) .text .text_at .end
     promo.cta_at        promo.duration
@@ -88,16 +89,19 @@
     <div class="small" style="animation: rise .4s ease {{ p.pitch.text_at }}s both;">{{ p.pitch.text }}</div>
   </div>
 
-  <div class="flash" style="animation: flash .35s ease-out {{ p.montage_end - 0.05 }}s;"></div>
+  {% if p.flash %}<div class="flash" style="animation: flash .35s ease-out {{ p.montage_end - 0.05 }}s;"></div>{% endif %}
 
   {% include "cta.html" %}
 </div>
 
 <script>
   window.fitText = function () {};
-  // Pause every animation and show the frame at time t (seconds).
+  // Pause every animation and show the frame at time t (seconds). The list is taken once, at the first
+  // frame: getAnimations() leaves out the finished ones, so going back (the cover) would lose them.
+  var animations;
   window.seek = function (t) {
-    document.getAnimations().forEach(function (a) { a.pause(); a.currentTime = t * 1000; });
+    animations = animations || document.getAnimations();
+    animations.forEach(function (a) { a.pause(); a.currentTime = t * 1000; });
   };
 </script>
 </body>

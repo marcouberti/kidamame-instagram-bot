@@ -241,14 +241,15 @@ python -m bot reel --mix music           # audio: ambience, music (song + ambien
 python -m bot reel --song "Forest Watchers_2" --sound lion_1 --images cover   # chosen song, final sound,
                                          # and the animals' main illustrations instead of the facts' ones
 python -m bot promo --mix ambience       # same for the promo
-python -m bot rush                       # rush reel: 20 animals, faster and faster, in out/rush/ (+ caption.txt)
+python -m bot rush                       # rush reel: 20 animals, faster and faster, in out/rush/
 python -m bot rush --count 15 --song "Forest Watchers_2"
 python -m bot rush --items savannah/lion,artic/orca,alps/fox     # chosen animals, in this order
 python -m bot archive --dry-run          # the release notes of the published post in out/ (out/release.md)
 ```
 
-Previews do not change the state and publish nothing. Next to `caption.txt`, `out/caption_facebook.txt`
-shows the Facebook version of the caption.
+Previews do not change the state and publish nothing. The caption is saved next to the slides or the video,
+also by `reel`, `promo` and `rush`, ready to copy: `caption.txt` with `Link in bio`, `caption_facebook.txt`
+with the link.
 
 ## Updating the facts
 

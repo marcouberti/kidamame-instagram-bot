@@ -128,15 +128,19 @@ def cmd_prepare(args: argparse.Namespace) -> int:
     return finish_prepare(record, args, out)
 
 
+def save_captions(caption: str, cfg: dict, out) -> None:
+    """caption.txt (Instagram, TikTok: "Link in bio") and, if Facebook is on, caption_facebook.txt (the link)."""
+    (out / "caption.txt").write_text(caption + "\n", encoding="utf-8")
+    if cfg.get("facebook", {}).get("enabled", True):
+        from .render import facebook_caption
+
+        (out / "caption_facebook.txt").write_text(facebook_caption(caption, cfg) + "\n", encoding="utf-8")
+
+
 def finish_prepare(record: dict, args: argparse.Namespace, out) -> int:
     record = {"slot": args.slot or "preview", **record}
     (out / "post.json").write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    (out / "caption.txt").write_text(record["caption"] + "\n", encoding="utf-8")
-    if core.load_config().get("facebook", {}).get("enabled", True):
-        from .render import facebook_caption
-
-        fb_caption = facebook_caption(record["caption"], core.load_config())
-        (out / "caption_facebook.txt").write_text(fb_caption + "\n", encoding="utf-8")
+    save_captions(record["caption"], core.load_config(), out)
     media = record.get("video") or f"{len(record['slides'])} slides"
     print(f"Format: {record['format']} | facts: {', '.join(record['fact_ids']) or '-'} | {media} | output: {out}")
     print("-" * 60)
@@ -181,7 +185,7 @@ def prepare_video(kind: str, cfg: dict, state: dict, items: list[dict], out) -> 
 
     from .promo import BUILDERS, make_promo, promo_settings
     from .reel import make_reel, reel_post
-    from .render import build_caption, build_hashtags, build_values
+    from .render import build_caption, build_values
 
     rng = random.Random()
     eligible = core.eligible_items(items, cfg)
@@ -216,9 +220,7 @@ def prepare_video(kind: str, cfg: dict, state: dict, items: list[dict], out) -> 
                             mix=video_mix(cfg, kind, reels, rng))
         plan = ctx["audio"]
         extra = {"style": style, "hook": hook}
-        post = core.Post(format="promo", entries=[], cycle=state.get("cycle", 1))
-        template = (core.ROOT / "template" / "captions" / "promo.txt").read_text(encoding="utf-8")
-        caption = template.format(**values, hashtags=" ".join(build_hashtags(post, cfg))).strip()
+        caption = promo_caption(cfg, values)
         item_ids, fact_ids, cycle = [], [], state.get("cycle", 1)
     (out / "soundtrack.wav").unlink(missing_ok=True)
     extra["audio"] = plan.mix  # recorded, to compare how reels with and without music do
@@ -405,7 +407,7 @@ def cmd_reel(args: argparse.Namespace) -> int:
     from pathlib import Path
 
     from .reel import make_reel, reel_post
-    from .render import build_values
+    from .render import build_caption, build_values
 
     cfg, state, items = core.load_config(), core.load_state(), core.load_items()
     eligible = core.eligible_items(items, cfg)
@@ -428,7 +430,8 @@ def cmd_reel(args: argparse.Namespace) -> int:
     video, _ = make_reel(post, cfg, values, core.OUT_DIR / "reel", eligible, music=music, rng=rng,
                          texts=texts, mix=args.mix or ("music" if args.song else None), song=audio_file(args.song),
                          sound=audio_file(args.sound, "sounds_dir"), images=args.images)
-    print(f"Facts: {', '.join(e.fact['id'] for e in post.entries)} | video: {video}")
+    save_captions(build_caption(post, cfg, values), cfg, core.OUT_DIR / "reel")
+    print(f"Facts: {', '.join(e.fact['id'] for e in post.entries)} | video: {video} (+ caption.txt)")
     return 0
 
 
@@ -452,8 +455,17 @@ def cmd_promo(args: argparse.Namespace) -> int:
                           music=music, rng=rng, hook=args.hook, style=args.style,
                           mix=args.mix or ("music" if args.song else None), song=audio_file(args.song),
                           sound=audio_file(args.sound, "sounds_dir"))
-    print(f"Video: {video}")
+    save_captions(promo_caption(cfg, values), cfg, core.OUT_DIR / "promo")
+    print(f"Video: {video} (+ caption.txt)")
     return 0
+
+
+def promo_caption(cfg: dict, values: dict) -> str:
+    from .render import build_hashtags
+
+    template = (core.ROOT / "template" / "captions" / "promo.txt").read_text(encoding="utf-8")
+    hashtags = build_hashtags(core.Post(format="promo", entries=[], cycle=1), cfg)
+    return template.format(**values, hashtags=" ".join(hashtags)).strip()
 
 
 def rush_caption(post, cfg: dict, values: dict) -> str:
@@ -491,9 +503,9 @@ def cmd_rush(args: argparse.Namespace) -> int:
     video, _ = make_rush(post, cfg, values, out, eligible, rng=rng,
                          mix=args.mix or ("music" if args.song else None), song=audio_file(args.song),
                          sound=audio_file(args.sound, "sounds_dir"))
-    (out / "caption.txt").write_text(rush_caption(post, cfg, values) + "\n", encoding="utf-8")
+    save_captions(rush_caption(post, cfg, values), cfg, out)
     (out / "soundtrack.wav").unlink(missing_ok=True)
-    print(f"Facts: {', '.join(e.fact['id'] for e in post.entries)} | video: {video}")
+    print(f"Facts: {', '.join(e.fact['id'] for e in post.entries)} | video: {video} (+ caption.txt)")
     return 0
 
 

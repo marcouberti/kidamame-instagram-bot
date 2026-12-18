@@ -156,7 +156,8 @@
   .cta p { margin-top: 22px; font-weight: 800; font-size: 36px; line-height: 1.32; }
   .cta .get { margin: auto 0; padding-top: 24px; }  /* centred in the space left under the pitch */
   .badges { display: flex; gap: 28px; justify-content: center; }
-  .badges img { width: 360px; height: auto; display: block; filter: drop-shadow(0 14px 28px rgba(0, 0, 0, .3)); }
+  /* Official US badges: same height, each its own width (Google's is longer). */
+  .badges img { height: 120px; width: auto; display: block; filter: drop-shadow(0 14px 28px rgba(0, 0, 0, .3)); }
   .cta .site { margin-top: 30px; font-weight: 800; font-size: 32px; color: var(--muted); }
   .cta .site b { color: var(--ink); }
   {% block styles %}{% endblock %}
@@ -195,8 +196,8 @@
     <p>{{ facts_count }}+ facts about animals and plants from all over the world, for curious kids</p>
     <div class="get">
       <div class="badges">
-        <img src="assets/apple_store_badge.webp" alt="Download on the App Store">
-        <img src="assets/google_play_badge.webp" alt="Get it on Google Play">
+        <img src="assets/app_store_badge_us.svg" alt="Download on the App Store">
+        <img src="assets/google_play_badge_us.svg" alt="Get it on Google Play">
       </div>
       <div class="site">Link in bio &middot; or visit <b>{{ handle }}</b></div>
     </div>

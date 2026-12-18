@@ -4,10 +4,11 @@ Timeline: a hook line for parents -> a pitch line ("400+ wild facts...") -> clos
 Behind the two lines runs a montage of illustrations, in one of several styles
 (template/promo/<style>.html, data from the builders below):
 
-  classic  one illustration at a time on its sampled color, slow cuts exploding at the very end
+  classic  one title illustration per place, full screen, slowly dissolving into the next (calm)
   grid     one illustration in the middle, its neighbours peeking in; the camera slowly pulls back to a huge grid
   wall     the camera gliding diagonally, at a constant speed, over a huge tilted wall of illustrations
-  tour     one stage per place, whip-panning from one to the next at a steady pace
+  tour     one stage per place, gliding slowly from one to the next while its pictures drift by: a calm,
+           longer reel (classic and tour have their own timing, see STYLE_TIMING)
 
 Captured frame by frame like the fact reel (see reel.capture_video): all motion is CSS animations,
 and the per-element keyframes are generated here.
@@ -15,7 +16,6 @@ and the per-element keyframes are generated here.
 
 from __future__ import annotations
 
-import colorsys
 import math
 import random
 import re
@@ -25,7 +25,7 @@ from typing import Callable, Optional
 from .colors import resolve_color
 from .core import OUT_DIR, ROOT
 from . import audio
-from .reel import FPS, capture_video
+from .reel import capture_video
 
 STYLES = ["classic", "grid", "wall", "tour"]
 THUMBS = OUT_DIR.parent / ".cache" / "thumbs"
@@ -46,33 +46,27 @@ DEFAULTS = {
     "montage_end": 7.9,
     "cta_seconds": 5.0,
     "word_stagger": 0.07,
-    # Classic: images per second go from start_rate to end_rate along an ease-in curve (rate grows
-    # exponentially with (t/end) ** curve): long, slow cuts for most of the reel, an explosion at the end.
-    "start_rate": 0.7,
-    "end_rate": 24.0,
-    "curve": 2.0,
+    # Seconds the closing card takes to dissolve in, ending at montage_end. 0 = a cut under a white flash.
+    "cta_fade": 0.0,
+}
+
+# The calm styles, like the app: 6 places, 2.8 s each, no flash. The hook stays for the first three, the
+# pitch for the others.
+CALM = {"hook_end": 8.0, "pitch_at": 8.4, "pitch_end": 16.0, "montage_end": 16.8, "cta_fade": 0.8}
+
+# Timing of single styles, over DEFAULTS ([promo] in config.toml still wins).
+STYLE_TIMING = {
+    "classic": {**CALM, "dissolve": 0.9},   # seconds to dissolve from one illustration to the next
+    "tour": {
+        **CALM,
+        "tour_glide": 0.9,   # seconds to glide from one place to the next
+        "tour_drift": 70,    # speed of the row of pictures, px/s
+    },
 }
 
 
 # ---------------------------------------------------------------------------------------------
 # Helpers
-
-def montage_schedule(end: float, start_rate: float, end_rate: float, curve: float) -> list[tuple]:
-    """(start, end) of each montage image, snapped to frames; the last one lasts until `end`.
-
-    Images per second: start_rate * (end_rate / start_rate) ** ((t / end) ** curve). With curve > 1 the
-    rate stays low for most of the time and shoots up at the end (curve 1 = plain exponential)."""
-    cuts, phase, t, dt = [0.0], 0.0, 0.0, 1 / 600
-    while t < end:
-        rate = start_rate * (end_rate / start_rate) ** ((t / end) ** curve)
-        phase += min(rate, FPS) * dt
-        t += dt
-        if phase >= len(cuts):
-            cuts.append(t)
-    frames = sorted({round(c * FPS) for c in cuts if c < end - 0.5 / FPS})
-    times = [f / FPS for f in frames] + [end]
-    return [(a, b) for a, b in zip(times, times[1:]) if b > a]
-
 
 def words(text: str, start: float, stagger: float) -> list[dict]:
     """Each word of `text` with its pop-in time; *word* marks highlighted words, | a line break."""
@@ -85,12 +79,6 @@ def words(text: str, start: float, stagger: float) -> list[dict]:
         n = sum(1 for o in out if not o.get("br"))
         out.append({"text": w.replace("*", ""), "hi": hi, "br": False, "at": round(start + n * stagger, 3)})
     return out
-
-
-def hue_key(rgb: str) -> tuple:
-    r, g, b = (int(c) / 255 for c in rgb.split(","))
-    h, l, s = colorsys.rgb_to_hls(r, g, b)
-    return (h if s > 0.12 else 1.1, l)
 
 
 def thumb(rel: str, size: int) -> str:
@@ -155,13 +143,25 @@ class Pool:
 # Styles: each returns {"data": ..., "css": ...} for template/promo/<style>.html
 
 def style_classic(pool: Pool, pc: dict, end: float) -> dict:
-    schedule = montage_schedule(end, pc["start_rate"], pc["end_rate"], pc["curve"])
-    images = [{"src": full(i["rel"]), "bg": pool.bg(i)} for i in pool.sample(len(schedule))]
-    # Slow images first in a random order, then the fast run sorted by color: a smooth palette sweep.
-    slow = sum(1 for a, b in schedule if b - a > 0.2)
-    images = images[:slow] + sorted(images[slow:], key=lambda i: hue_key(i["bg"]))
-    for img, (a, b) in zip(images, schedule):
-        img["start"], img["end"] = a, b
+    """One title illustration per place, all the same length, each dissolving in over the one before.
+    Animals only: no landscapes, and none of [rush] skip (plants, objects)."""
+    from .core import place_ids
+
+    skip = set(pool.cfg.get("rush", {}).get("skip", [])) | set(place_ids(pool.cfg).values())
+    scenes = sorted({i["scene"] for i in pool.images})
+    pool.rng.shuffle(scenes)
+    length, dissolve = end / len(scenes), pc["dissolve"]
+    images = []
+    for k, scene in enumerate(scenes):
+        titles = [i for i in pool.images if i["scene"] == scene and i["key"] not in skip
+                  and i["rel"] == i["item"]["cover"]]
+        img = pool.rng.choice(titles)
+        start = k * length - (dissolve if k else 0)
+        images.append({
+            "src": full(img["rel"]), "bg": pool.bg(img),
+            "show": anim("show", start, start + dissolve, "both", "ease-in-out") if k else "",
+            "drift": anim("drift", start, (k + 1) * length, "both"),
+        })
     return {"data": {"images": images}, "css": ""}
 
 
@@ -248,7 +248,8 @@ def style_tour(pool: Pool, pc: dict, end: float) -> dict:
     scenes = sorted({i["scene"] for i in pool.images})
     pool.rng.shuffle(scenes)
     lengths = [end / len(scenes)] * len(scenes)
-    whip = 0.24
+    glide, drift = pc["tour_glide"], pc["tour_drift"]
+    ease = "animation-timing-function: cubic-bezier(.45, 0, .55, 1);"   # starts and lands gently
     by_id = {i["id"]: i for i in pool.items}
 
     stages, css, t = [], [], 0.0
@@ -257,23 +258,26 @@ def style_tour(pool: Pool, pc: dict, end: float) -> dict:
         t = e
         place = by_id.get((scenes_cfg.get(scene) or {}).get("place", ""))
         landscape = place["cover"] if place else pool.sample(1, scene)[0]["rel"]
-        a0 = s - whip if k > 0 else 0.0
+        a0 = s - glide if k > 0 else 0.0
         span = e - a0
         stops = []
         if k > 0:
-            stops += [(0, "transform: translateX(1080px) skewX(-12deg); opacity: 1; "
-                          "animation-timing-function: cubic-bezier(.6, 0, .3, 1);"),
-                      (whip / span * 100, "transform: translateX(0) skewX(0); opacity: 1;")]
+            stops += [(0, f"transform: translateX(1080px); opacity: 1; {ease}"),
+                      (glide / span * 100, "transform: translateX(0); opacity: 1;")]
         else:
-            stops.append((0, "transform: translateX(0) skewX(0); opacity: 1;"))
+            stops.append((0, "transform: translateX(0); opacity: 1;"))
         if k < len(scenes) - 1:
-            stops += [((span - whip) / span * 100, "transform: translateX(0) skewX(0); opacity: 1; "
-                                                   "animation-timing-function: cubic-bezier(.6, 0, .3, 1);"),
-                      (100, "transform: translateX(-1080px) skewX(12deg); opacity: 1;")]
+            stops += [((span - glide) / span * 100, f"transform: translateX(0); opacity: 1; {ease}"),
+                      (100, "transform: translateX(-1080px); opacity: 1;")]
         else:
-            stops.append((100, "transform: translateX(0) skewX(0); opacity: 1;"))
+            stops.append((100, "transform: translateX(0); opacity: 1;"))
         css.append(keyframes(f"stage{k}", stops))
-        cards = [thumb(i["rel"], 400) for i in pool.sample(6, scene)]
+        # The row (cards of 380 px, 34 px apart) drifts left around the middle of the screen.
+        n_cards = 4
+        width, travel = n_cards * 414 - 34, drift * span
+        x0 = (1080 - width + travel) / 2
+        css.append(keyframes(f"row{k}", [(0, f"translate: {x0:.1f}px 0;"), (100, f"translate: {x0 - travel:.1f}px 0;")]))
+        cards = [thumb(i["rel"], 400) for i in pool.sample(n_cards, scene)]
         stages.append({
             "scene": scene, "start": round(s, 3), "end": round(e, 3),
             "name": scene_name(pool.cfg, scene).upper(),
@@ -281,8 +285,8 @@ def style_tour(pool: Pool, pc: dict, end: float) -> dict:
             "cards": cards,
             "anim": anim(f"stage{k}", a0, e),
             "kb": anim("kb", a0, e, "both"),
-            "stamp": anim("stamp", s + 0.04, s + 0.4, "both", "cubic-bezier(.2, 1.5, .4, 1)"),
-            "row": anim("row", a0, e, "both"),
+            "name_in": anim("name-in", max(0.0, s - 0.3), max(0.0, s - 0.3) + 0.7, "both", "ease-out"),
+            "row": anim(f"row{k}", a0, e, "both"),
         })
     return {"data": {"stages": stages}, "css": "\n".join(css)}
 
@@ -295,12 +299,12 @@ BUILDERS: dict[str, Callable] = {
 # ---------------------------------------------------------------------------------------------
 
 def cta_context(pool: "Pool", pc: dict, values: dict[str, str], at: float, end: float, slide: float = 0.0,
-                scene: Optional[str] = None) -> dict:
+                scene: Optional[str] = None, fade: float = 0.0) -> dict:
     """The closing card (template/cta.html), shared by the promo and the fact reel: content pops in from `at`,
     over a wall of illustrations (of one place, if given)."""
     stagger = pc["word_stagger"]
     return {
-        "at": round(at, 3), "end": round(end, 3), "slide": slide,
+        "at": round(at, 3), "end": round(end, 3), "slide": slide, "fade": fade,
         "tagline": words(pc["tagline"].format(facts=values["facts_count"]), at + 0.55, stagger),
         "features": [{"text": f, "at": round(at + 1.3 + n * 0.12, 3)} for n, f in enumerate(pc["features"])],
         "pill_at": round(at + 1.45 + 0.12 * len(pc["features"]), 3),
@@ -317,6 +321,7 @@ def build_promo_context(cfg: dict, items: list[dict], values: dict[str, str], pc
     style = style or rng.choice([s for s in pc["styles"] if s in BUILDERS])
     if style not in BUILDERS:
         raise ValueError(f"Unknown promo style: {style} (one of {', '.join(STYLES)})")
+    pc = {**DEFAULTS, **STYLE_TIMING.get(style, {}), **cfg.get("promo", {})}
     pool = Pool(items, cfg, rng)
     end = pc["montage_end"]
     montage = BUILDERS[style](pool, pc, end)
@@ -340,9 +345,10 @@ def build_promo_context(cfg: dict, items: list[dict], values: dict[str, str], pc
                 "end": pc["pitch_end"],
             },
             "cta_at": cta_at,
+            "flash": not pc["cta_fade"],
             "duration": round(cta_at + pc["cta_seconds"], 2),
         },
-        "cta": cta_context(pool, pc, values, cta_at, round(cta_at + pc["cta_seconds"], 2)),
+        "cta": cta_context(pool, pc, values, cta_at, round(cta_at + pc["cta_seconds"], 2), fade=pc["cta_fade"]),
         "hook_text": re.sub(r"\*|\s\|", "", hook_text),
         "handle": values["handle"],
         "app_name": values["app_name"],
