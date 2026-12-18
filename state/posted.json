@@ -396,6 +396,21 @@
       "facebook_id": "757871487405215_122190176774967988",
       "facebook_permalink": "https://www.facebook.com/122189790002967988/posts/122190176774967988",
       "facebook_story_id": "4610712352482636"
+    },
+    {
+      "slot": "manual-20261218T125130",
+      "format": "promo",
+      "item_ids": [],
+      "fact_ids": [],
+      "cycle": 1,
+      "published_at": "2026-12-18T12:53:00+00:00",
+      "style": "tour",
+      "hook": "A *low-stimulation* app for curious kids.",
+      "audio": "music",
+      "song": "Forest Watchers.mp3",
+      "facebook_id": "4383983525225701",
+      "facebook_permalink": "https://www.facebook.com/reel/4383983525225701",
+      "facebook_story_id": "1913463870067647"
     }
   ]
 }
