@@ -411,6 +411,24 @@
       "facebook_id": "4383983525225701",
       "facebook_permalink": "https://www.facebook.com/reel/4383983525225701",
       "facebook_story_id": "1913463870067647"
+    },
+    {
+      "slot": "manual-20261218T131523",
+      "format": "promo",
+      "item_ids": [],
+      "fact_ids": [],
+      "cycle": 1,
+      "published_at": "2026-12-18T13:17:12+00:00",
+      "style": "classic",
+      "hook": "Swap noisy cartoons for *wild* nature facts.",
+      "audio": "music",
+      "song": "Forest Watchers.mp3",
+      "media_id": "18119867867132549",
+      "permalink": "https://www.instagram.com/reel/DhF150_BqIy/",
+      "instagram_story_id": "17985886785131906",
+      "facebook_id": "1129492623378776",
+      "facebook_permalink": "https://www.facebook.com/reel/1129492623378776",
+      "facebook_story_id": "1895668288254412"
     }
   ]
 }
