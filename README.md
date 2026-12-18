@@ -7,7 +7,7 @@ and to the Kidamame Facebook Page: a post every day, four reels and three carous
 config.toml                  schedule, language, hashtags, scene names
 template/base.html           shared slide layout (Jinja2, one <section class="slide"> = one image)
 template/<format>.html       cover of each carousel format: animal.html, mix.html, habitat.html
-template/reel.html           fact reel (also the rush reel); template/promo.html: app teaser; template/cta.html: their closing card
+template/reel.html           fact reel (also the rush reel); template/promo.html: app teaser; template/cta.html: their closing card; template/app_tag.html: the app's tag at the top of all of them
 template/captions/           caption template for each format
 data/items.json              animals/plants/places exported from the Unity project, with their facts
 data/short_facts.json        a short hook version of every fact, used by the reels
@@ -48,8 +48,8 @@ tools/export_facts.py        exports the facts from the Unity project
      Reels have their own fact cycles, separate from the carousels'.
    - **promo**: the app teaser for parents (hook, montage of illustrations, closing card with the app).
      Style and hook rotate: the least recently used one goes out.
-   - **rush**: the fact reel with 20 animals, faster and faster: the first ones stay long enough to read
-     their line, the last ones flash by in a few frames; the caption speaks to parents. Only animals
+   - **rush**: the fact reel with 7 animals, gently picking up the pace: each one stays a little less
+     than the one before, always long enough to look at it; the caption speaks to parents. Only animals
      (`[rush] skip` leaves out plants, places and things).
 3. It renders the slides (JPEG 1080x1350) or the video (MP4 1080x1920, with ffmpeg) from the HTML templates
    with Chromium, and the caption from its text template. Each slide's background is a dark tone taken
@@ -192,7 +192,7 @@ the secret.
 
 - `auto`: a carousel in a random format, with the weights of `[formats]` in `config.toml`;
 - `reel`: a reel with 3 animals, one short fact each; `promo`: the app teaser reel;
-  `rush`: the fact reel with 20 animals, faster and faster;
+  `rush`: the fact reel with 7 animals, gently picking up the pace;
 - `animal`, `mix`, `habitat`: a carousel in that format, with randomly picked content;
 - `habitat Alps`, `habitat Amazon`, `habitat Arctic`, `habitat Australia`, `habitat Savannah`, `habitat Sonoran`:
   the habitat format for that biome.
@@ -241,8 +241,8 @@ python -m bot reel --mix music           # audio: ambience, music (song + ambien
 python -m bot reel --song "Forest Watchers_2" --sound lion_1 --images cover   # chosen song, final sound,
                                          # and the animals' main illustrations instead of the facts' ones
 python -m bot promo --mix ambience       # same for the promo
-python -m bot rush                       # rush reel: 20 animals, faster and faster, in out/rush/
-python -m bot rush --count 15 --song "Forest Watchers_2"
+python -m bot rush                       # rush reel: 7 animals, gently picking up the pace, in out/rush/
+python -m bot rush --count 10 --song "Forest Watchers_2"
 python -m bot rush --items savannah/lion,artic/orca,alps/fox     # chosen animals, in this order
 python -m bot archive --dry-run          # the release notes of the published post in out/ (out/release.md)
 ```

@@ -7,8 +7,8 @@ Behind the two lines runs a montage of illustrations, in one of several styles
   classic  one title illustration per place, full screen, slowly dissolving into the next (calm)
   grid     one illustration in the middle, its neighbours peeking in; the camera slowly pulls back to a huge grid
   wall     the camera gliding diagonally, at a constant speed, over a huge tilted wall of illustrations
-  tour     one stage per place, gliding slowly from one to the next while its pictures drift by: a calm,
-           longer reel (classic and tour have their own timing, see STYLE_TIMING)
+  tour     one stage per place, gliding slowly from one to the next while its pictures drift by: calm
+           (classic and tour have their own timing, see STYLE_TIMING)
 
 Captured frame by frame like the fact reel (see reel.capture_video): all motion is CSS animations,
 and the per-element keyframes are generated here.
@@ -43,16 +43,16 @@ DEFAULTS = {
     "hook_end": 3.7,
     "pitch_at": 3.9,
     "pitch_end": 7.7,
-    "montage_end": 7.9,
-    "cta_seconds": 5.0,
+    "montage_end": 8.5,
+    "cta_seconds": 3.5,
     "word_stagger": 0.07,
-    # Seconds the closing card takes to dissolve in, ending at montage_end. 0 = a cut under a white flash.
-    "cta_fade": 0.0,
+    # Seconds the closing card takes to dissolve in (ending at montage_end): also in the fact and rush reels.
+    "cta_fade": 0.8,
 }
 
-# The calm styles, like the app: 6 places, 2.8 s each, no flash. The hook stays for the first three, the
-# pitch for the others.
-CALM = {"hook_end": 8.0, "pitch_at": 8.4, "pitch_end": 16.0, "montage_end": 16.8, "cta_fade": 0.8}
+# The calm styles, like the app: 4 random places, 2.8 s each. The hook stays for the first two, the
+# pitch for the others. To make them shorter, take places away, not time from each.
+CALM = {"places": 4, "hook_end": 5.4, "pitch_at": 5.8, "pitch_end": 10.4, "montage_end": 11.2}
 
 # Timing of single styles, over DEFAULTS ([promo] in config.toml still wins).
 STYLE_TIMING = {
@@ -149,7 +149,7 @@ def style_classic(pool: Pool, pc: dict, end: float) -> dict:
 
     skip = set(pool.cfg.get("rush", {}).get("skip", [])) | set(place_ids(pool.cfg).values())
     scenes = sorted({i["scene"] for i in pool.images})
-    pool.rng.shuffle(scenes)
+    scenes = pool.rng.sample(scenes, min(pc["places"], len(scenes)))
     length, dissolve = end / len(scenes), pc["dissolve"]
     images = []
     for k, scene in enumerate(scenes):
@@ -246,7 +246,7 @@ def style_tour(pool: Pool, pc: dict, end: float) -> dict:
 
     scenes_cfg = pool.cfg.get("scenes", {})
     scenes = sorted({i["scene"] for i in pool.images})
-    pool.rng.shuffle(scenes)
+    scenes = pool.rng.sample(scenes, min(pc["places"], len(scenes)))
     lengths = [end / len(scenes)] * len(scenes)
     glide, drift = pc["tour_glide"], pc["tour_drift"]
     ease = "animation-timing-function: cubic-bezier(.45, 0, .55, 1);"   # starts and lands gently
@@ -298,16 +298,16 @@ BUILDERS: dict[str, Callable] = {
 
 # ---------------------------------------------------------------------------------------------
 
-def cta_context(pool: "Pool", pc: dict, values: dict[str, str], at: float, end: float, slide: float = 0.0,
-                scene: Optional[str] = None, fade: float = 0.0) -> dict:
-    """The closing card (template/cta.html), shared by the promo and the fact reel: content pops in from `at`,
-    over a wall of illustrations (of one place, if given)."""
+def cta_context(pool: "Pool", pc: dict, values: dict[str, str], at: float, end: float,
+                scene: Optional[str] = None) -> dict:
+    """The closing card (template/cta.html), shared by the promo and the fact reel: it dissolves in until `at`,
+    then its content pops in, over a wall of illustrations (of one place, if given)."""
     stagger = pc["word_stagger"]
     return {
-        "at": round(at, 3), "end": round(end, 3), "slide": slide, "fade": fade,
-        "tagline": words(pc["tagline"].format(facts=values["facts_count"]), at + 0.55, stagger),
-        "features": [{"text": f, "at": round(at + 1.3 + n * 0.12, 3)} for n, f in enumerate(pc["features"])],
-        "pill_at": round(at + 1.45 + 0.12 * len(pc["features"]), 3),
+        "at": round(at, 3), "end": round(end, 3), "fade": pc["cta_fade"],
+        "tagline": words(pc["tagline"].format(facts=values["facts_count"]), at + 0.35, stagger),
+        "features": [{"text": f, "at": round(at + 0.8 + n * 0.1, 3)} for n, f in enumerate(pc["features"])],
+        "pill_at": round(at + 0.85 + 0.1 * len(pc["features"]), 3),
         "tiles": [thumb(i["rel"], 260) for i in pool.sample(42, scene)],
     }
 
@@ -345,10 +345,9 @@ def build_promo_context(cfg: dict, items: list[dict], values: dict[str, str], pc
                 "end": pc["pitch_end"],
             },
             "cta_at": cta_at,
-            "flash": not pc["cta_fade"],
             "duration": round(cta_at + pc["cta_seconds"], 2),
         },
-        "cta": cta_context(pool, pc, values, cta_at, round(cta_at + pc["cta_seconds"], 2), fade=pc["cta_fade"]),
+        "cta": cta_context(pool, pc, values, cta_at, round(cta_at + pc["cta_seconds"], 2)),
         "hook_text": re.sub(r"\*|\s\|", "", hook_text),
         "handle": values["handle"],
         "app_name": values["app_name"],

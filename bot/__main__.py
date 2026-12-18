@@ -15,7 +15,7 @@ Commands:
   promo [--style S] [--hook TEXT] [--music F] [--seed N]
                                Render the app teaser reel (hook, montage, closing card) into out/promo/.
   rush [--items IDS] [--count N] [--song S] [--sound S] [--mix M] [--seed N]
-                               Render the fact reel with ~20 animals, faster and faster, into out/rush/.
+                               Render the fact reel with ~7 animals, gently picking up the pace, into out/rush/.
   refresh-token                Print a refreshed long-lived token (reads IG_ACCESS_TOKEN).
   check-token                  Check IG_ACCESS_TOKEN: length, prefix and the account it publishes to.
   check-fb-token               Check FB_PAGE_TOKEN: a Page token, its Page, permissions and expiry.
@@ -179,8 +179,8 @@ def video_mix(cfg: dict, kind: str, reels: dict, rng) -> str:
 
 
 def prepare_video(kind: str, cfg: dict, state: dict, items: list[dict], out) -> dict:
-    """Render a reel (3 animals, one short fact each), the promo reel or a rush reel (~20 animals,
-    faster and faster) into out/ (reel.mp4, cover.jpg)."""
+    """Render a reel (3 animals, one short fact each), the promo reel or a rush reel (~7 animals,
+    gently picking up the pace) into out/ (reel.mp4, cover.jpg)."""
     import random
 
     from .promo import BUILDERS, make_promo, promo_settings

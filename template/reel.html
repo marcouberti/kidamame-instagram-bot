@@ -3,7 +3,7 @@
   Kidamame fact reel: a few animals/plants, one very short fact each, vertical 1080x1920.
   Same clean layout as the promo reel: the animal's name and a short line at the top (words popping in)
   over the fact's illustration on its sampled color; the next illustration swipes in for the next fact;
-  then the closing card (template/cta.html, shared with the promo) with a flash.
+  then the closing card (template/cta.html, shared with the promo) dissolves in.
 
   Captured frame by frame: the bot pauses every animation and seeks it to the frame time,
   so all motion must be CSS animations (no JavaScript timers). Times are in seconds.
@@ -20,12 +20,12 @@
                                           (write f['pop']: f.pop is the dict's own method)
                       .out_at .out        when its line starts fading out, and for how long
     reel.slide      length of a swipe (the first fact's)
-    reel.cta_at     when the closing card cuts in      reel.duration   total length
+    reel.cta_at     when the closing card is all in      reel.duration   total length
     cta             the closing card (see template/cta.html)
     handle, app_name, facts_count
 
-  Instagram safe zone: the lines sit at the top of the 4:5 / 3:4 crops of feed and profile grid
-  (from y ~300), and nothing important is in the bottom ~260px (account name, caption).
+  Instagram safe zone: the app's tag (template/app_tag.html) and the lines sit at the top of the 3:4 crop
+  of the profile grid (from y 240), and nothing important is in the bottom ~260px (account name, caption).
 -#}
 <html lang="en">
 <head>
@@ -46,7 +46,7 @@
   /* One illustration per fact on its sampled color, a slow zoom; later ones swipe in on top. */
   .frame { position: absolute; inset: 0; overflow: hidden; will-change: transform; }
   .frame .art {
-    position: absolute; left: 0; top: 520px; width: 1080px; height: 1400px;
+    position: absolute; left: 0; top: 610px; width: 1080px; height: 1400px;
     -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 18%, #000 84%, transparent 100%);
     mask-image: linear-gradient(180deg, transparent 0%, #000 18%, #000 84%, transparent 100%);
   }
@@ -65,7 +65,7 @@
 
   /* The fact line, in the top band. */
   .line {
-    position: absolute; left: 70px; right: 70px; top: 300px; z-index: 2; text-align: center;
+    position: absolute; left: 70px; right: 70px; top: 430px; z-index: 2; text-align: center;
     text-shadow: 0 6px 28px rgba(0, 0, 0, .45);
   }
   .label {
@@ -87,8 +87,6 @@
   @keyframes rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
   @keyframes out { from { opacity: 1; } to { opacity: 0; transform: translateY(-20px); } }
 
-  .flash { position: absolute; inset: 0; background: #fff; opacity: 0; z-index: 5; }
-  @keyframes flash { 0% { opacity: 0; } 30% { opacity: .85; } 100% { opacity: 0; } }
 </style>
 </head>
 <body>
@@ -113,7 +111,7 @@
   </div>
   {% endfor %}
 
-  <div class="flash" style="animation: flash .35s ease-out {{ r.cta_at - 0.05 }}s;"></div>
+  {% include "app_tag.html" %}
   {% include "cta.html" %}
 </div>
 

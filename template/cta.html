@@ -4,9 +4,8 @@
   Included inside the reel's root element; built by promo.cta_context.
 
   Variables:
-    cta.at        when the card comes in       cta.end      end of the video
-    cta.slide     0 = cut in (after the promo's flash), else seconds of a carousel swipe from the right
-    cta.fade      0, else seconds of a dissolve that ends at cta.at
+    cta.at        when the card is all in       cta.end      end of the video
+    cta.fade      seconds it takes to dissolve in, ending at cta.at
     cta.tagline   words of the line (list of {text, hi, at}, or {br})
     cta.features  chips, each with .text .at   cta.pill_at  when the store badges pop in
     cta.tiles     image URLs for the background wall
@@ -16,7 +15,6 @@
 <style>
   .cta { position: absolute; inset: 0; z-index: 4; background: #2a211b; overflow: hidden; }
   @keyframes cta-appear { from { opacity: 0; } to { opacity: 1; } }
-  @keyframes cta-enter { from { transform: translateX(100%); } to { transform: translateX(0); } }
   .cta-wall {
     position: absolute; left: -260px; top: -300px; width: 1600px;
     display: grid; grid-template-columns: repeat(6, 1fr); gap: 22px;
@@ -70,16 +68,16 @@
   }
 </style>
 {%- set c = cta %}
-{%- set entry = c.at - (c.slide or c.fade) %}
-<section class="cta" style="{% if c.slide %}animation: cta-enter {{ c.slide }}s cubic-bezier(.6, 0, .3, 1) {{ entry }}s both;{% else %}animation: cta-appear {{ c.fade or 0.12 }}s linear {{ entry }}s both;{% endif %}">
+{%- set entry = c.at - c.fade %}
+<section class="cta" style="animation: cta-appear {{ c.fade }}s linear {{ entry }}s both;">
   <div class="cta-wall" style="animation: cta-wall {{ c.end - entry }}s linear {{ entry }}s both;">
     {% for src in c.tiles %}<img src="{{ src }}" alt="">{% endfor %}
   </div>
   <div class="cta-shade"></div>
   <div class="cta-inner">
     <img class="cta-icon" src="assets/app_icon.png" alt=""
-      style="animation: cta-bounce .6s cubic-bezier(.2, 1.5, .4, 1) {{ c.at + 0.1 }}s both;">
-    <div class="cta-app" style="animation: cta-rise .4s ease {{ c.at + 0.4 }}s both;">{{ app_name }}</div>
+      style="animation: cta-bounce .6s cubic-bezier(.2, 1.5, .4, 1) {{ c.at }}s both;">
+    <div class="cta-app" style="animation: cta-rise .4s ease {{ c.at + 0.2 }}s both;">{{ app_name }}</div>
     <h2>
       {%- for w in c.tagline %}{% if w.br %}<br>{% else %}<span class="cta-w{{ ' hi' if w.hi }}" style="animation: cta-pop .45s cubic-bezier(.2, 1.4, .4, 1) {{ w.at }}s both;">{{ w.text }}</span> {% endif %}{% endfor -%}
     </h2>
@@ -96,8 +94,8 @@
       <img src="assets/app_store_badge_us.svg" alt="Download on the App Store"
         style="animation: cta-bounce .55s cubic-bezier(.2, 1.5, .4, 1) {{ c.pill_at }}s both;">
       <img src="assets/google_play_badge_us.svg" alt="Get it on Google Play"
-        style="animation: cta-bounce .55s cubic-bezier(.2, 1.5, .4, 1) {{ c.pill_at + 0.15 }}s both;">
+        style="animation: cta-bounce .55s cubic-bezier(.2, 1.5, .4, 1) {{ c.pill_at + 0.1 }}s both;">
     </div>
-    <div class="cta-site" style="animation: cta-rise .4s ease {{ c.pill_at + 0.45 }}s both;">Link in bio &middot; or visit <b>{{ handle }}</b></div>
+    <div class="cta-site" style="animation: cta-rise .4s ease {{ c.pill_at + 0.3 }}s both;">Link in bio &middot; or visit <b>{{ handle }}</b></div>
   </div>
 </section>

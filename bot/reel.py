@@ -29,7 +29,7 @@ DEFAULTS = {
     "slide_seconds": 0.45,      # an illustration swiping in
     "words_per_second": 2.6,    # reading pace of the big line
     "min_fact_seconds": 2.8,    # each fact on screen at least this long
-    "cta_seconds": 4.6,         # closing card (shared with the promo reel, texts in [promo])
+    "cta_seconds": 3.5,         # closing card (shared with the promo reel, texts in [promo])
     # Stand-ins for facts without a short text. *word* = highlighted.
     "placeholders": [
         "It can hear with its *feet*.",
@@ -105,7 +105,7 @@ def build_reel_context(post: Post, cfg: dict, values: dict[str, str], rc: dict, 
             "slide": slide, "pop": 0.45, "rise": 0.35, "out": 0.25, "out_at": round(end - 0.3, 3),
         })
         t = end
-    cta_at = round(t, 3)
+    cta_at = round(t + promo_settings(cfg)["cta_fade"], 3)  # it dissolves in after the last line
     duration = round(cta_at + rc["cta_seconds"], 2)
     return {
         "reel": {
@@ -137,7 +137,7 @@ def make_reel(post: Post, cfg: dict, values: dict[str, str], out_dir: Path, item
     context = build_reel_context(post, cfg, values, rc, items, rng, lines, images or rc.get("images", "fact"))
     r = context["reel"]
     # Soundtrack: a song and/or a random ambience (the animals come from different places), and an
-    # animal sound when the closing card cuts in.
+    # animal sound when the closing card is in.
     plan = audio.plan(cfg, mix or audio.configured_mix(cfg, "reel"), r["duration"], rng, bed=music, song=song)
     sound = sound or audio.random_sound(cfg, rng)
     soundtrack = audio.build_soundtrack(cfg, out_dir / "soundtrack.wav", r["duration"], plan.beds,

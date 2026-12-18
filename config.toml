@@ -11,7 +11,7 @@ times = ["19:00"]
 #   animal, mix, habitat     a carousel in that format
 #   reel                     a reel: 3 animals from different places, one short fact each
 #   promo                    the app teaser reel for parents (style and hook rotate)
-#   rush                     a reel: the fact reel with 20 animals, faster and faster
+#   rush                     a reel: the fact reel with 7 animals, gently picking up the pace
 # While growing the audience: reels most days (they reach people who do not follow yet), carousels in between.
 week = { mon = "reel", tue = "animal", wed = "reel", thu = "mix", fri = "rush", sat = "habitat", sun = "promo" }
 # If GitHub runs late, a slot can still be published up to this many hours after its time.
@@ -106,7 +106,7 @@ images = "fact"
 # Timing, in seconds.
 words_per_second = 2.6    # reading pace of the big line
 min_fact_seconds = 2.8    # each fact on screen at least this long
-cta_seconds = 4.6         # closing card (shared with the promo reel, texts in [promo])
+cta_seconds = 3.5         # closing card (shared with the promo reel, texts in [promo])
 # Stand-ins for facts missing from data/short_facts.json. *word* = highlighted.
 placeholders = [
   "It can hear with its *feet*.",
@@ -141,13 +141,13 @@ tagline = "Calm nature facts for *curious* kids"
 features = ["No ads", "No tracking", "Works offline", "Real animal sounds"]
 
 [rush]
-# Rush reel (python -m bot rush): the fact reel with this many animals, faster and faster. The first ones
-# stay as long as in the fact reel (time to read them), then each one is shorter than the one before, down
-# to last_seconds for the last one (see bot/rush.py). The caption speaks to parents, like the promo's.
-count = 20
-last_seconds = 0.1
+# Rush reel (python -m bot rush): the fact reel with this many animals. The first ones stay as long as in
+# the fact reel (time to read them), then each one is a little shorter, down to last_seconds for the last
+# one (see bot/rush.py). Keep it calm: the app is low stimulation, and the caption says so to parents.
+count = 7
+last_seconds = 1.6
 curve = 1.3               # how late the speed-up comes: 1 = right from the start, 2 = later and harder
-cta_seconds = 4.6
+cta_seconds = 3.5
 # Audio: ambience, music, music_only or alternate (see [reel] mix).
 mix = "music"
 # Items that are not animals (plants, places, things): never in a rush reel.

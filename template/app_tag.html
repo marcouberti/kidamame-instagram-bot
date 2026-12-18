@@ -1,0 +1,22 @@
+{#-
+  The app's tag, still at the top of the fact, rush and promo reels from the first frame until the closing
+  card dissolves in over it: many people leave before the end, and this tells them there is an app.
+  It sits inside the 3:4 crop of the profile grid (from y 240), so it shows whole on the cover too;
+  higher up, the apps' own header covers it (~210-270px). The page's own lines start well below, from y 430.
+
+  Variables: app_name
+-#}
+<style>
+  .app-tag {
+    position: absolute; left: 0; right: 0; top: 250px; z-index: 3;
+    display: flex; justify-content: center; align-items: center; gap: 20px;
+    font-family: "Nunito", sans-serif; color: #fff8eb; text-shadow: 0 3px 14px rgba(0, 0, 0, .5);
+  }
+  .app-tag img { width: 80px; height: 80px; border-radius: 19px; box-shadow: 0 6px 20px rgba(0, 0, 0, .3); }
+  .app-tag b { display: block; font-weight: 900; font-size: 38px; line-height: 1.15; }
+  .app-tag span { display: block; font-weight: 800; font-size: 30px; line-height: 1.2; color: #ffc84a; }
+</style>
+<div class="app-tag">
+  <img src="assets/app_icon.png" alt="">
+  <div><b>{{ app_name }}</b><span>On the App Store &amp; Google Play</span></div>
+</div>

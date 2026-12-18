@@ -1,14 +1,14 @@
-"""Rush reel: the fact reel with ~20 animals, faster and faster; vertical 1080x1920 mp4.
+"""Rush reel: the fact reel with ~7 animals, gently picking up the pace; vertical 1080x1920 mp4.
 
 Same layout as the fact reel (template/reel.html): each animal's name and a very short fact at the top
 over the fact's illustration, the illustrations swiping in one after the other, then the closing card.
 The first animals stay on screen as long as the fact reel's, long enough to read the line; then each one
-is shorter than the one before, faster and faster: the last ones flash by in a few frames (nobody reads
-them, it is the rush that counts). The caption speaks to parents, like the promo's.
+is a little shorter than the one before, down to last_seconds. Never a frenzy: the app is low stimulation
+and the caption says so to parents, so every picture stays long enough to be looked at.
 
 Length of animal i (x = i / (count - 1), from 0 to 1): its reading time (as in the fact reel) times
 (last_seconds / reading time) ** (x ** curve). curve 1 = plain exponential; above 1, the first ones keep
-their reading time longer and the speed-up comes later and harder.
+their reading time longer and the speed-up comes later.
 
 Only animals with a short fact (data/short_facts.json), and not the items in [rush] skip (plants, places,
 things). Soundtrack: [rush] mix (see audio.py), an animal sound on the closing card.
@@ -27,10 +27,10 @@ from .reel import settings as reel_settings
 from .render import title_of
 
 DEFAULTS = {
-    "count": 20,              # animals per reel
-    "last_seconds": 0.1,      # the last animal on screen (the first ones: their reading time)
+    "count": 7,               # animals per reel
+    "last_seconds": 1.6,      # the last animal on screen (the first ones: their reading time)
     "curve": 1.3,             # how late the speed-up comes (1 = right from the start)
-    "cta_seconds": 4.6,       # closing card (shared with the promo reel, texts in [promo])
+    "cta_seconds": 3.5,       # closing card (shared with the promo reel, texts in [promo])
     "skip": [],               # item ids that are not animals
 }
 
@@ -115,7 +115,8 @@ def build_rush_context(post: Post, cfg: dict, values: dict[str, str], wall: list
         start, end = t, round((t + length) * FPS) / FPS
         length = end - start
         k = min(1.0, length / fc["min_fact_seconds"])  # 1 = a readable one, as in the fact reel
-        slide = round(fc["slide_seconds"] * k, 3) if length >= 0.3 else 0.0
+        # The swipe keeps its full, calm length; it shrinks (or is a cut) only for very short ones.
+        slide = fc["slide_seconds"] if length >= 1 else round(fc["slide_seconds"] * k, 3) if length >= 0.3 else 0.0
         image = ROOT / e.fact["image"]
         facts.append({
             "name": title_of(e.item, cfg),
@@ -134,7 +135,7 @@ def build_rush_context(post: Post, cfg: dict, values: dict[str, str], wall: list
             "out_at": round(end - (0.3 * k if k > 0.5 else 0.0), 3),
         })
         t = end
-    cta_at = round(t, 3)
+    cta_at = round(t + promo_settings(cfg)["cta_fade"], 3)  # it dissolves in after the last line
     duration = round(cta_at + rc["cta_seconds"], 2)
     return {
         "reel": {"facts": facts, "slide": fc["slide_seconds"], "cta_at": cta_at, "duration": duration},
