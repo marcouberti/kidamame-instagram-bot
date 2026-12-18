@@ -429,6 +429,38 @@
       "facebook_id": "1129492623378776",
       "facebook_permalink": "https://www.facebook.com/reel/1129492623378776",
       "facebook_story_id": "1895668288254412"
+    },
+    {
+      "slot": "2026-12-18T19:00",
+      "format": "rush",
+      "item_ids": [
+        "sonoran/coyote",
+        "alps/bear",
+        "amazon/hyacinth_macaw",
+        "artic/puffin",
+        "savannah/baboon",
+        "australia/perentie",
+        "sonoran/rattlesnake"
+      ],
+      "fact_ids": [
+        "sonoran/coyote/1",
+        "alps/bear/3",
+        "amazon/hyacinth_macaw/1",
+        "artic/puffin/3",
+        "savannah/baboon/3",
+        "australia/perentie/3",
+        "sonoran/rattlesnake/2"
+      ],
+      "cycle": 1,
+      "published_at": "2026-12-18T18:03:29+00:00",
+      "audio": "music",
+      "song": "Forest Watchers.mp3",
+      "media_id": "17950488480401656",
+      "permalink": "https://www.instagram.com/reel/DhGWmWmhKEu/",
+      "instagram_story_id": "18096956564713650",
+      "facebook_id": "1215693250900019",
+      "facebook_permalink": "https://www.facebook.com/reel/1215693250900019",
+      "facebook_story_id": "2368873550629910"
     }
   ]
 }
