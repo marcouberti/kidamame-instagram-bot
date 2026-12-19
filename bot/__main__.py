@@ -3,7 +3,7 @@
 Commands:
   due [--force] [--kind K]     Is a post due now, and of which kind ([schedule] week)?
                                Writes due/slot/kind to $GITHUB_OUTPUT.
-  prepare [--slot S] [--format F] [--item ID] [--scene S]
+  prepare [--slot S] [--format F] [--item ID] [--scene S] [--style S]
                                Pick a post and its animals/plants, render it + caption into out/:
                                carousel (random format), animal, mix, habitat = slides; reel, promo, rush = video.
                                Without --slot it is a local preview (state untouched).
@@ -37,6 +37,7 @@ import sys
 import time
 import urllib.request
 from datetime import datetime, timezone
+from typing import Optional
 
 from . import core
 from .instagram import Instagram, InstagramError, describe_token, refresh_token, token_kind
@@ -75,13 +76,19 @@ def cmd_prepare(args: argparse.Namespace) -> int:
     cfg, state, items = core.load_config(), core.load_state(), core.load_items()
     fmt = None if args.format in (None, "carousel") else args.format
     out = core.OUT_DIR
+    if args.style:
+        from .promo import BUILDERS
+
+        if fmt != "promo" or args.style not in BUILDERS:
+            print(f"--style works only with the promo format: one of {', '.join(BUILDERS)}", file=sys.stderr)
+            return 1
     if fmt in core.VIDEO_KINDS:
         if args.item or args.scene:
             print("--item and --scene work only with carousels", file=sys.stderr)
             return 1
         shutil.rmtree(out, ignore_errors=True)
         out.mkdir(parents=True)
-        record = prepare_video(fmt, cfg, state, items, out)
+        record = prepare_video(fmt, cfg, state, items, out, args.style)
         return finish_prepare(record, args, out)
 
     state = core.posts_of(state, video=False)  # carousels pick their facts ignoring reels
@@ -178,9 +185,9 @@ def video_mix(cfg: dict, kind: str, reels: dict, rng) -> str:
     return least_recent(["ambience", "music"], used, rng)
 
 
-def prepare_video(kind: str, cfg: dict, state: dict, items: list[dict], out) -> dict:
+def prepare_video(kind: str, cfg: dict, state: dict, items: list[dict], out, style: Optional[str] = None) -> dict:
     """Render a reel (3 animals, one short fact each), the promo reel or a rush reel (~7 animals,
-    gently picking up the pace) into out/ (reel.mp4, cover.jpg)."""
+    gently picking up the pace) into out/ (reel.mp4, cover.jpg). style: the promo's (default: the next in turn)."""
     import random
 
     from .promo import BUILDERS, make_promo, promo_settings
@@ -211,7 +218,7 @@ def prepare_video(kind: str, cfg: dict, state: dict, items: list[dict], out) -> 
     else:
         promos = [p for p in reels["posts"] if p.get("format") == "promo"]
         pc = promo_settings(cfg)
-        style = least_recent([s for s in pc["styles"] if s in BUILDERS], [p.get("style") for p in promos], rng)
+        style = style or least_recent([s for s in pc["styles"] if s in BUILDERS], [p.get("style") for p in promos], rng)
         hook = least_recent(pc["hooks"], [p.get("hook") for p in promos], rng)
         brand = cfg.get("brand", {})
         values = {"handle": brand.get("handle", ""), "app_name": brand.get("app_name", ""),
@@ -654,6 +661,7 @@ def main() -> int:
                    help="carousel (random format, see [formats]; the default), animal, mix, habitat, reel, promo or rush")
     p.add_argument("--item", help="Animal format with this item, e.g. alps/fox")
     p.add_argument("--scene", help="Habitat format with this scene, e.g. Alps")
+    p.add_argument("--style", help="Promo format in this style, e.g. app_phone (default: the next in turn)")
     p.set_defaults(func=cmd_prepare)
 
     p = sub.add_parser("publish")

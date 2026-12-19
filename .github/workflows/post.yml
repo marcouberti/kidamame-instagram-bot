@@ -16,12 +16,18 @@ on:
         type: boolean
         default: false
       post:
-        description: "What to post: auto = random carousel format (see [formats] in config.toml)"
+        description: "What to post: auto = random carousel format, promo = the next style in turn (see config.toml)"
         type: choice
         options:
           - auto
           - reel
           - promo
+          - promo app_phone
+          - promo app_tablet
+          - promo classic
+          - promo grid
+          - promo tour
+          - promo wall
           - rush
           - animal
           - mix
@@ -75,7 +81,7 @@ jobs:
           POST: ${{ inputs.post }}
         run: |
           # Scheduled runs have no inputs: the kind of post is the day's in [schedule] week.
-          kind="${POST%% *}"   # "habitat Alps" -> habitat
+          kind="${POST%% *}"   # "habitat Alps" -> habitat, "promo wall" -> promo
           python -m bot due ${{ (inputs.force || inputs.dry_run) && '--force' || '' }} --kind "${kind:-auto}"
 
       - name: Install dependencies
@@ -100,6 +106,7 @@ jobs:
           case "${POST}" in
             "habitat Arctic") args+=(--scene Artic) ;;   # the scene is spelled "Artic" in the app data
             "habitat "*) args+=(--scene "${POST#habitat }") ;;
+            "promo "*) args+=(--style "${POST#promo }") ;;
           esac
           if [ -n "${ITEM}" ]; then args+=(--item "${ITEM}"); fi
           python -m bot prepare --slot "${SLOT}" "${args[@]}"

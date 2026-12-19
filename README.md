@@ -191,11 +191,13 @@ the secret.
 **Actions > Post to Instagram > Run workflow**, with `force` on, and choose what to publish in the `post` menu:
 
 - `auto`: a carousel in a random format, with the weights of `[formats]` in `config.toml`;
-- `reel`: a reel with 3 animals, one short fact each; `promo`: the app teaser reel;
+- `reel`: a reel with 3 animals, one short fact each; `promo`: the app teaser reel, in the next style in turn;
   `rush`: the fact reel with 7 animals, gently picking up the pace;
 - `animal`, `mix`, `habitat`: a carousel in that format, with randomly picked content;
 - `habitat Alps`, `habitat Amazon`, `habitat Arctic`, `habitat Australia`, `habitat Savannah`, `habitat Sonoran`:
-  the habitat format for that biome.
+  the habitat format for that biome;
+- `promo app_phone`, `promo app_tablet`, `promo classic`, `promo grid`, `promo tour`, `promo wall`: the promo in
+  that style. It counts in the rotation like any other.
 
 The `item` field (e.g. `alps/fox`) publishes a specific animal or plant: use it with `auto` or `animal`.
 The `to` field chooses where: `auto` (Instagram, plus Facebook if its token is set), `both`, `instagram`
