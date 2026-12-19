@@ -479,6 +479,28 @@
       "facebook_id": "1201282902434995",
       "facebook_permalink": "https://www.facebook.com/reel/1201282902434995",
       "facebook_story_id": "1793070345115051"
+    },
+    {
+      "slot": "2026-12-19T19:00",
+      "format": "habitat",
+      "item_ids": [
+        "alps/spruce",
+        "alps/stone_tower",
+        "alps/squirrel"
+      ],
+      "fact_ids": [
+        "alps/spruce/1",
+        "alps/stone_tower/2",
+        "alps/squirrel/1"
+      ],
+      "cycle": 1,
+      "published_at": "2026-12-19T18:01:57+00:00",
+      "media_id": "17949020229383159",
+      "permalink": "https://www.instagram.com/p/DhI7RDzmFfv/",
+      "instagram_story_id": "18659140504039344",
+      "facebook_id": "757871487405215_122190406802967988",
+      "facebook_permalink": "https://www.facebook.com/122189790002967988/posts/122190406802967988",
+      "facebook_story_id": "1850061646211221"
     }
   ]
 }
