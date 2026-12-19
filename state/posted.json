@@ -461,6 +461,24 @@
       "facebook_id": "1215693250900019",
       "facebook_permalink": "https://www.facebook.com/reel/1215693250900019",
       "facebook_story_id": "2368873550629910"
+    },
+    {
+      "slot": "manual-20261219T102804",
+      "format": "promo",
+      "item_ids": [],
+      "fact_ids": [],
+      "cycle": 1,
+      "published_at": "2026-12-19T10:29:09+00:00",
+      "style": "app_tablet",
+      "hook": "Real *animal sounds*, | no cartoon noise.",
+      "audio": "music",
+      "song": "Forest Watchers.mp3",
+      "media_id": "18480898600137625",
+      "permalink": "https://www.instagram.com/reel/DhIHd0hhqrJ/",
+      "instagram_story_id": "18123839797828877",
+      "facebook_id": "1201282902434995",
+      "facebook_permalink": "https://www.facebook.com/reel/1201282902434995",
+      "facebook_story_id": "1793070345115051"
     }
   ]
 }
