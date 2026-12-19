@@ -233,7 +233,7 @@ python -m bot prepare --item alps/fox    # animal format with a specific animal
 python -m bot prepare --scene Artic      # habitat format with a specific scene
 python -m bot prepare --format reel      # preview of the calendar's reel post (video + caption in out/)
 python -m bot promo                      # promo reel for parents in out/promo/ (random style and hook)
-python -m bot promo --style grid         # styles: classic, grid, wall, tour
+python -m bot promo --style grid         # styles: classic, grid, wall, tour, app_phone, app_tablet (the app on a floating device); only with --style: app, app_big (they need the screen recording, not in the repo)
 python -m bot reel                       # reel: 3 animals from different places, one short fact each, in out/reel/
 python -m bot reel --items alps/fox,artic/narwhal,savannah/lion   # chosen animals
 python -m bot reel --facts "First *fact*.;Second.;Third."         # short facts written by hand

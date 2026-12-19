@@ -97,6 +97,7 @@
   window.seek = function (t) {
     animations = animations || document.getAnimations();
     animations.forEach(function (a) { a.pause(); a.currentTime = t * 1000; });
+    return window.showFrame && window.showFrame(t);  // style "app": the recording's frame
   };
 </script>
 </body>

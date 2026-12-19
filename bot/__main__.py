@@ -684,7 +684,7 @@ def main() -> int:
     p.add_argument("--hook", help="Hook line, *word* = highlighted (default: random from [promo] hooks)")
     p.add_argument("--music", help="Background audio file (default: a random track from [reel] music_dir)")
     p.add_argument("--seed", type=int, help="Random seed, to render the same reel again")
-    p.add_argument("--style", help="Montage style: classic, grid, wall, tour (default: random)")
+    p.add_argument("--style", help="Montage style: classic, grid, wall, tour, app, app_big, app_phone, app_tablet (default: random)")
     p.add_argument("--song", help='A song from [reel] songs_dir, e.g. "Forest Watchers_2" (implies --mix music)')
     p.add_argument("--sound", help='The animal sound at the end, from [reel] sounds_dir, e.g. "lion_1" (default: random)')
     p.add_argument("--mix", choices=("ambience", "music", "music_only"),

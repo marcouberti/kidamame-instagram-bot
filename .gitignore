@@ -5,3 +5,6 @@ out/
 template/.render*.html
 .DS_Store
 .cache/
+# The original videos of the app: heavy, and only the lighter mockup_*.mp4 are needed on GitHub.
+data/video/*
+!data/video/mockup_*.mp4

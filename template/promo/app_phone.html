@@ -1,0 +1,30 @@
+{#- Styles "app_phone" and "app_tablet": a ready-made video of a device that floats on a flat colour while the
+    app runs on it. The lines, the tag and the closing card are drawn on that same colour, so here they
+    turn dark. When the card comes in, the device slides down until only its top shows.
+    See style_device in bot/promo.py. -#}
+<style>
+  .reel { --ink: #2b1a12; --yellow: #fff; }
+  /* The flat colour around the moved video: a corner of its first image, enlarged, so it is the very same colour. */
+  .stage { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; transform: scale(40); transform-origin: 0 0; }
+  .device { position: absolute; inset: 0; animation: device-leave 1.1s cubic-bezier(.5, 0, .3, 1) {{ p.cta_at - 0.8 }}s both; }
+  /* Its top edge, plain colour down to the device, fades out: compression would leave a faint line there. */
+  .device img { mask-image: linear-gradient(transparent, #000 25%); width: 1080px; height: 1920px; display: block; transform: translateY({{ p.data.shift }}px) scale({{ p.data.zoom }}); }
+  @keyframes device-leave { from { transform: none; } to { transform: translateY({{ p.data.leave }}px); } }
+
+  .scrim-top { display: none; }
+  .reel .line, .reel .app-tag { text-shadow: none; }
+  .reel .app-tag { color: var(--ink); animation: out .4s ease {{ p.cta_at - 0.8 }}s both; }
+  .reel .app-tag span { color: var(--ink); }
+
+  .reel .cta { background: none; }
+  .reel .cta-wall, .reel .cta-shade { display: none; }
+  .reel .cta-inner, .reel .cta-app, .reel .cta-site, .reel .cta-site b { color: var(--ink); }
+  .reel .cta-icon { box-shadow: 0 0 0 14px rgba(255, 255, 255, .35), 0 24px 50px rgba(43, 26, 18, .25); }
+  .reel .cta-w.hi { color: #fff; }
+  .reel .cta-chip { background: #fff; border-color: #fff; }
+  .reel .cta-chip svg { color: var(--ink); }
+  .reel .cta-badges img { filter: none; }
+</style>
+<img class="stage" src="{{ p.data.frames[0] }}" alt="">
+<div class="device"><img class="app-frame" src="{{ p.data.frames[0] }}" alt=""></div>
+{% include "promo/frames.html" %}

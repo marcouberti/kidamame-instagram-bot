@@ -9,6 +9,9 @@ Behind the two lines runs a montage of illustrations, in one of several styles
   wall     the camera gliding diagonally, at a constant speed, over a huge tilted wall of illustrations
   tour     one stage per place, gliding slowly from one to the next while its pictures drift by: calm
            (classic and tour have their own timing, see STYLE_TIMING)
+  app      the real app running on a phone: pieces of a screen recording ([promo] app_clips)
+  app_big  the same, the phone larger than the video and sliding slowly to what is happening
+  app_phone, app_tablet  a ready-made video of the device floating on a flat colour, with the app running
 
 Captured frame by frame like the fact reel (see reel.capture_video): all motion is CSS animations,
 and the per-element keyframes are generated here.
@@ -19,15 +22,18 @@ from __future__ import annotations
 import math
 import random
 import re
+import shutil
+import subprocess
 from pathlib import Path
 from typing import Callable, Optional
 
 from .colors import resolve_color
 from .core import OUT_DIR, ROOT
 from . import audio
-from .reel import capture_video
+from .reel import FPS, capture_video
 
-STYLES = ["classic", "grid", "wall", "tour"]
+# In rotation. "app" and "app_big" only on request: their screen recording stays on the author's computer.
+STYLES = ["classic", "grid", "wall", "tour", "app_phone", "app_tablet"]
 THUMBS = OUT_DIR.parent / ".cache" / "thumbs"
 
 DEFAULTS = {
@@ -37,6 +43,17 @@ DEFAULTS = {
     "pitch_text": "about animals and plants from all over the world",
     "tagline": "Calm nature facts for *curious* kids",
     "features": [],
+    # Style app: its own pitch, and the screen recording (landscape). Clips are [start, end] in seconds of
+    # the recording, taps are [time in the recording, x %, y %]: where a finger touches the screen.
+    "app_pitch_title": "Tap an animal, | discover a *wild* fact",
+    "app_pitch_text": "",
+    "app_video": "",
+    "app_clips": [],
+    "app_pauses": [],
+    "app_taps": [],
+    "app_phone_video": "",    # styles app_phone, app_tablet: ready-made videos of the device
+    "app_tablet_video": "",
+    "app_fade": 0.4,          # dissolve from one clip to the next
     "styles": STYLES,
     # Timing, in seconds.
     "hook_at": 0.15,
@@ -62,6 +79,10 @@ STYLE_TIMING = {
         "tour_glide": 0.9,   # seconds to glide from one place to the next
         "tour_drift": 70,    # speed of the row of pictures, px/s
     },
+    "app": {"hook_end": 4.2, "pitch_at": 4.6, "pitch_end": 8.9, "montage_end": 9.7},
+    "app_big": {"hook_end": 4.2, "pitch_at": 4.6, "pitch_end": 8.9, "montage_end": 9.7},
+    "app_phone": {"hook_end": 4.2, "pitch_at": 4.6, "pitch_end": 8.9, "montage_end": 9.7},
+    "app_tablet": {"hook_end": 4.2, "pitch_at": 4.6, "pitch_end": 8.9, "montage_end": 9.7},
 }
 
 
@@ -291,8 +312,95 @@ def style_tour(pool: Pool, pc: dict, end: float) -> dict:
     return {"data": {"stages": stages}, "css": "\n".join(css)}
 
 
+def extract_frames(pc: dict, key: str, filters: str) -> list[Path]:
+    """The video of [promo] <key>, through an ffmpeg filter graph from [0:v] to [out], as one image per video frame."""
+    source = ROOT / pc[key]
+    if not pc[key] or not source.is_file():
+        raise FileNotFoundError(f"Promo: no video at {source} ([promo] {key})")
+    frames_dir = (THUMBS.parent / "app_frames").resolve()
+    shutil.rmtree(frames_dir, ignore_errors=True)
+    frames_dir.mkdir(parents=True)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(source), "-filter_complex", filters,
+                    "-map", "[out]", "-an", "-q:v", "2", str(frames_dir / "%04d.jpg")], check=True)
+    return sorted(frames_dir.glob("*.jpg"))
+
+
+def style_app_phone(pool: Pool, pc: dict, end: float) -> dict:
+    return style_device(pc, "app_phone_video", end, zoom=1.15, shift=190, leave=790)
+
+
+def style_app_tablet(pool: Pool, pc: dict, end: float) -> dict:
+    return style_device(pc, "app_tablet_video", end, zoom=1.08, shift=230, leave=850)
+
+
+def style_device(pc: dict, key: str, end: float, zoom: float, shift: int, leave: int) -> dict:
+    """A ready-made vertical video of a device floating on a flat colour. zoom and shift (px down) make room
+    for the lines above it; leave: how far down it slides for the closing card. It never stops moving."""
+    total = end + pc["cta_seconds"]
+    # JPEG has its own colour matrix: without converting, the colours would change.
+    frames = extract_frames(pc, key, f"[0:v]fps={FPS},scale=1080:1920:in_color_matrix=bt709:out_color_matrix=bt601:"
+                                     f"out_range=full,tpad=stop_mode=clone:stop_duration={total},trim=0:{total}[out]")
+    return {"data": {"frames": [f.as_uri() for f in frames], "fps": FPS, "zoom": zoom, "shift": shift,
+                     "leave": leave}, "css": ""}
+
+
+def style_app_big(pool: Pool, pc: dict, end: float) -> dict:
+    return style_app(pool, pc, end, zoom=1.54)
+
+
+def style_app(pool: Pool, pc: dict, end: float, zoom: float = 1.0) -> dict:
+    """The app on a phone: the recording's clips, dissolving into one another, as one image per video
+    frame; the last one stays until `end`. zoom > 1: a phone larger than the video, sliding sideways."""
+    fade, parts, starts, t = pc["app_fade"], [], [], 0.0
+    clips, pauses = pc["app_clips"], pc["app_pauses"]
+
+    def held(a: float, b: float) -> float:
+        return sum(length for at, length in pauses if a <= at < b)
+
+    for n, (a, b) in enumerate(clips):
+        # A pause: everything after that moment comes later, and fps fills the gap with the same frame.
+        shift = "".join(f"+gte(T,{at})*{length}/TB" for at, length in pauses if a <= at < b)
+        parts.append(f"[0:v]trim={a}:{b},setpts='PTS-STARTPTS{shift}',fps={FPS},scale={round(1000 * zoom)}:-2,settb=AVTB[c{n}]")
+        starts.append(t)
+        t += b - a + held(a, b) - (fade if n < len(clips) - 1 else 0)
+    last = "c0"
+    for n in range(1, len(clips)):
+        parts.append(f"[{last}][c{n}]xfade=transition=fade:duration={fade}:offset={starts[n]:.3f}[x{n}]")
+        last = f"x{n}"
+    parts.append(f"[{last}]tpad=stop_mode=clone:stop_duration={end},trim=0:{end}[out]")
+    frames = extract_frames(pc, "app_video", ";".join(parts))
+    taps, moves = [], []
+    for at, x, y in pc["app_taps"]:
+        for n, ((a, b), start) in enumerate(zip(clips, starts)):
+            if a <= at <= b:
+                tap = start + at - a + held(a, at)
+                taps.append({"x": x, "y": y, "anim": anim("tap", tap - 0.35, tap + 0.35, "both", "ease-in-out")})
+                moves.append((tap, x, starts[n + 1] if n + 1 < len(clips) else end))
+
+    css = camera = ""
+    if zoom > 1:
+        # The spot to tap in the middle; after the tap, slide to the right end: the page opens there. When
+        # the next clip comes in, slide back to its spot. Never past the phone's ends (30 px of margin).
+        left, right = 30.0, 1080 - 30 - 1032 * zoom
+        spots = [min(left, max(right, 540 - (16 + 10 * x) * zoom)) for _, x, _ in moves]
+        ease = "animation-timing-function: cubic-bezier(.45, 0, .55, 1);"
+        stops = [(0.0, spots[0])]
+        for k, (tap, _, over) in enumerate(moves):
+            stops += [(tap + 0.2, spots[k]), (tap + 1.6, right)]
+            if k + 1 < len(moves):
+                stops += [(over, right), (over + 1.8, spots[k + 1])]
+        stops.append((end, stops[-1][1]))
+        css = keyframes("app-camera", [(t / end * 100, f"transform: translateX({px:.1f}px); {ease}") for t, px in stops])
+        camera = anim("app-camera", 0, end, "both")
+    return {"data": {"frames": [f.as_uri() for f in frames], "fps": FPS,
+                     "taps": taps, "zoom": zoom, "left": 0 if zoom > 1 else 24, "top": 815 if zoom > 1 else 850,
+                     "camera": camera}, "css": css}
+
+
 BUILDERS: dict[str, Callable] = {
     "classic": style_classic, "grid": style_grid, "wall": style_wall, "tour": style_tour,
+    "app": style_app, "app_big": style_app_big,
+    "app_phone": style_app_phone, "app_tablet": style_app_tablet,
 }
 
 
@@ -320,7 +428,7 @@ def build_promo_context(cfg: dict, items: list[dict], values: dict[str, str], pc
                         rng: random.Random, hook: Optional[str] = None, style: Optional[str] = None) -> dict:
     style = style or rng.choice([s for s in pc["styles"] if s in BUILDERS])
     if style not in BUILDERS:
-        raise ValueError(f"Unknown promo style: {style} (one of {', '.join(STYLES)})")
+        raise ValueError(f"Unknown promo style: {style} (one of {', '.join(BUILDERS)})")
     pc = {**DEFAULTS, **STYLE_TIMING.get(style, {}), **cfg.get("promo", {})}
     pool = Pool(items, cfg, rng)
     end = pc["montage_end"]
@@ -328,7 +436,8 @@ def build_promo_context(cfg: dict, items: list[dict], values: dict[str, str], pc
 
     fmt = {"facts": values["facts_count"]}
     hook_text = hook or rng.choice(pc["hooks"])
-    pitch_title = pc["pitch_title"].format(**fmt)
+    own = "app_" if style.startswith("app") else ""  # the app styles have their own pitch
+    pitch_title = pc[own + "pitch_title"].format(**fmt)
     stagger = pc["word_stagger"]
     cta_at = end
     return {
@@ -340,7 +449,7 @@ def build_promo_context(cfg: dict, items: list[dict], values: dict[str, str], pc
             "hook": {"words": words(hook_text, pc["hook_at"], stagger), "end": pc["hook_end"]},
             "pitch": {
                 "title": words(pitch_title, pc["pitch_at"], stagger),
-                "text": pc["pitch_text"].format(**fmt),
+                "text": pc[own + "pitch_text"].format(**fmt),
                 "text_at": round(pc["pitch_at"] + stagger * len(pitch_title.replace("|", "").split()) + 0.15, 3),
                 "end": pc["pitch_end"],
             },

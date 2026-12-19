@@ -136,6 +136,18 @@ hooks = [
 ]
 pitch_title = "{facts}+ *wild* facts"
 pitch_text = "about animals and plants from all over the world"
+# Promo style "app": the app running on a phone, from a screen recording (landscape, app in English).
+# app_clips: the pieces to show, [start, end] in seconds of the recording. app_taps: where a finger
+# touches the screen, [time in the recording, x %, y %]. app_pauses: where to linger, [time in the
+# recording, seconds]; choose a moment when nothing moves. The last image stays until the closing card.
+app_pitch_title = "Tap an animal, | discover a *wild* fact"
+app_video = "data/video/iPhone_Preview_Ready.mp4"
+app_clips = [[0.3, 4.8]]
+app_pauses = [[3.2, 1.2]]
+app_taps = [[2.4, 31, 63]]
+# Promo styles "app_phone" and "app_tablet": a ready-made vertical video of the device floating on a flat colour.
+app_phone_video = "data/video/mockup_phone.mp4"
+app_tablet_video = "data/video/mockup_tablet.mp4"
 tagline = "Calm nature facts for *curious* kids"
 # Shown as chips on the closing card.
 features = ["No ads", "No tracking", "Works offline", "Real animal sounds"]

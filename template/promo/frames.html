@@ -1,0 +1,15 @@
+{#- Plays a video as images, one per video frame (p.data.frames, see extract_frames in bot/promo.py), on every
+    .app-frame of the page. showFrame(t) resolves when the image of time t is decoded: the bot waits for
+    it before the screenshot. -#}
+<script>
+  (function () {
+    var frames = {{ p.data.frames | tojson }}, shown = 0;
+    var imgs = document.querySelectorAll(".app-frame");
+    window.showFrame = function (t) {
+      var n = Math.min(frames.length - 1, Math.round(t * {{ p.data.fps }}));
+      if (n === shown) return;
+      shown = n;
+      return Promise.all(Array.prototype.map.call(imgs, function (im) { im.src = frames[n]; return im.decode(); }));
+    };
+  })();
+</script>

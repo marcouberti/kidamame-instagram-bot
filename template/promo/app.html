@@ -1,0 +1,41 @@
+{#- Style "app": the real app running on a phone held sideways, under the lines, over the same recording
+    blurred. The phone is drawn here (a generic one: the app is on both stores). The recording is a list of
+    frames, played by promo/frames.html (see style_app in bot/promo.py). Style "app_big" is the same with a phone larger than the video, p.data.zoom
+    times, that slides slowly (p.data.camera) to what is happening. A soft ring shows where the finger taps. -#}
+<style>
+  .glow { position: absolute; inset: -120px; filter: blur(60px) brightness(.5) saturate(1.15); }
+  /* The left part of the screen: the page that opens on the right never gets there. */
+  .glow img { width: 100%; height: 100%; object-fit: cover; object-position: 15% 50%; display: block; }
+  .camera { position: absolute; left: {{ p.data.left }}px; top: {{ p.data.top }}px; transform-origin: 0 0; }
+  .phone {
+    position: relative; width: 1032px; transform: scale({{ p.data.zoom }}); transform-origin: 0 0; padding: 16px; border-radius: 84px;
+    background: #0c0a09;
+    box-shadow: inset 0 0 0 4px #8d8680, inset 0 0 0 7px #2b2724, 0 50px 110px rgba(0, 0, 0, .6), 0 14px 34px rgba(0, 0, 0, .45);
+  }
+  .phone .key { position: absolute; height: 7px; border-radius: 5px 5px 0 0; background: #8d8680; top: -6px; }
+  .screen { position: relative; width: 1000px; height: 461px; border-radius: 68px; overflow: hidden; background: #000; }
+  .screen img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .lens { position: absolute; left: 16px; top: 50%; width: 24px; height: 24px; margin-top: -12px; border-radius: 50%; background: #0c0a09; }
+  .tap {
+    position: absolute; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%;
+    background: rgba(255, 255, 255, .45); border: 5px solid rgba(255, 255, 255, .95);
+  }
+  @keyframes tap {
+    0% { opacity: 0; transform: scale(1.5); }
+    40% { opacity: 1; transform: scale(.8); }
+    60% { opacity: 1; transform: scale(.8); }
+    100% { opacity: 0; transform: scale(1.35); }
+  }
+</style>
+<div class="glow"><img class="app-frame" src="{{ p.data.frames[0] }}" alt=""></div>
+<div class="camera" style="{{ p.data.camera }}">
+<div class="phone">
+  <i class="key" style="left: 190px; width: 84px"></i><i class="key" style="left: 300px; width: 84px"></i>
+  <div class="screen">
+    <img class="app-frame" src="{{ p.data.frames[0] }}" alt="">
+    {% for t in p.data.taps %}<div class="tap" style="left: {{ t.x }}%; top: {{ t.y }}%; {{ t.anim }}"></div>{% endfor %}
+    <div class="lens"></div>
+  </div>
+</div>
+</div>
+{% include "promo/frames.html" %}
