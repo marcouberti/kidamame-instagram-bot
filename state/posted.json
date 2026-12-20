@@ -501,6 +501,24 @@
       "facebook_id": "757871487405215_122190406802967988",
       "facebook_permalink": "https://www.facebook.com/122189790002967988/posts/122190406802967988",
       "facebook_story_id": "1850061646211221"
+    },
+    {
+      "slot": "2026-12-20T19:00",
+      "format": "promo",
+      "item_ids": [],
+      "fact_ids": [],
+      "cycle": 1,
+      "published_at": "2026-12-20T18:02:44+00:00",
+      "style": "app_phone",
+      "hook": "Looking for a *calm* app for your kid?",
+      "audio": "music",
+      "song": "Forest Watchers_2.mp3",
+      "media_id": "18024464972952921",
+      "permalink": "https://www.instagram.com/reel/DhLgGeUB2wq/",
+      "instagram_story_id": "18005405679040753",
+      "facebook_id": "2091539304699598",
+      "facebook_permalink": "https://www.facebook.com/reel/2091539304699598",
+      "facebook_story_id": "2062083391153340"
     }
   ]
 }
