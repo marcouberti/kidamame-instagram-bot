@@ -519,6 +519,30 @@
       "facebook_id": "2091539304699598",
       "facebook_permalink": "https://www.facebook.com/reel/2091539304699598",
       "facebook_story_id": "2062083391153340"
+    },
+    {
+      "slot": "manual-20261221T121809",
+      "format": "reel",
+      "item_ids": [
+        "savannah/elephant",
+        "amazon/ocelot",
+        "sonoran/roadrunner"
+      ],
+      "fact_ids": [
+        "savannah/elephant/2",
+        "amazon/ocelot/3",
+        "sonoran/roadrunner/1"
+      ],
+      "cycle": 1,
+      "published_at": "2026-12-21T12:19:34+00:00",
+      "audio": "music",
+      "song": "home_theme.mp3",
+      "media_id": "18104325353395235",
+      "permalink": "https://www.instagram.com/reel/DhNdn2ytTkE/",
+      "instagram_story_id": "17888663496526529",
+      "facebook_id": "1927040575133408",
+      "facebook_permalink": "https://www.facebook.com/reel/1927040575133408",
+      "facebook_story_id": "29490448760613525"
     }
   ]
 }
