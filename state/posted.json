@@ -543,6 +543,29 @@
       "facebook_id": "1927040575133408",
       "facebook_permalink": "https://www.facebook.com/reel/1927040575133408",
       "facebook_story_id": "29490448760613525"
+    },
+    {
+      "slot": "2026-12-21T19:00",
+      "format": "reel",
+      "item_ids": [
+        "savannah/caracal",
+        "alps/chalet",
+        "australia/honey_ant"
+      ],
+      "fact_ids": [
+        "savannah/caracal/1",
+        "alps/chalet/2",
+        "australia/honey_ant/1"
+      ],
+      "cycle": 1,
+      "published_at": "2026-12-21T18:02:32+00:00",
+      "audio": "ambience",
+      "media_id": "18136666261701088",
+      "permalink": "https://www.instagram.com/reel/DhOE4Dzgqt4/",
+      "instagram_story_id": "18121111505171979",
+      "facebook_id": "2617290288792621",
+      "facebook_permalink": "https://www.facebook.com/reel/2617290288792621",
+      "facebook_story_id": "1159063283579296"
     }
   ]
 }
