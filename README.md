@@ -270,7 +270,9 @@ the reel uses the `[reel] placeholders` and prints a warning.
 
 - **Calendar and times**: `[schedule]` in `config.toml`: `week` says what goes out each day
   (`carousel`, `animal`, `mix`, `habitat`, `reel`, `promo`, `rush`; nothing on days not listed),
-  `times = ["09:00", "18:00"]` for two posts a day.
+  `times = ["09:00", "18:00"]` for two posts a day (both of the day's kind). `[schedule.dates]` plans single
+  posts by date and time, e.g. for the holidays: on top of the week's, or in their place at the same time;
+  a promo there can have its own style and hook.
 - **Formats**: `[formats.*]` in `config.toml`. `weight` sets how often each one goes out (0 = never).
 - **Design**: `template/base.html` for the shared slides, `template/<format>.html` for the covers.
   The available variables and instructions are at the top of `base.html`.

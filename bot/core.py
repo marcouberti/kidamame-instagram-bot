@@ -65,21 +65,33 @@ def week_plan(cfg: dict) -> dict[str, str]:
     return {d.lower()[:3]: "carousel" for d in sched.get("days", WEEKDAYS)}
 
 
+def dated_posts(cfg: dict) -> dict[str, dict]:
+    """{slot id: {"kind", "style", "hook"}} from [schedule.dates]: posts of a given day and time, on top of the
+    week's; at the week's own time they take its place. style and hook (optional) are the promo's."""
+    posts = {}
+    for slot, post in cfg["schedule"].get("dates", {}).items():
+        post = {"kind": post} if isinstance(post, str) else dict(post)
+        if post.get("kind") not in KINDS:
+            raise RuntimeError(f"Unknown post kind in [schedule.dates] {slot}: {post.get('kind')} (one of {', '.join(KINDS)})")
+        posts[datetime.strptime(slot, "%Y-%m-%dT%H:%M").strftime("%Y-%m-%dT%H:%M")] = post
+    return posts
+
+
 def due_slot(cfg: dict, state: dict, now: Optional[datetime] = None) -> Optional[str]:
     """Return the id of the slot to publish now (e.g. '2026-12-13T15:00'), or None."""
     sched = cfg["schedule"]
     tz = ZoneInfo(sched.get("timezone", "Europe/Rome"))
     local_now = (now or datetime.now(tz)).astimezone(tz)
     max_delay = timedelta(hours=float(sched.get("max_delay_hours", 4)))
-    days = set(week_plan(cfg))
+    days, dated = set(week_plan(cfg)), dated_posts(cfg)
     posted = {p["slot"] for p in state.get("posts", [])}
 
     candidates = []
     for offset in (0, -1):  # yesterday too, for late slots crossing midnight
         day: date = local_now.date() + timedelta(days=offset)
-        if WEEKDAYS[day.weekday()] not in days:
-            continue
-        for hhmm in sched.get("times", []):
+        times = set(sched.get("times", [])) if WEEKDAYS[day.weekday()] in days else set()
+        times |= {slot[11:] for slot in dated if slot[:10] == day.isoformat()}
+        for hhmm in times:
             hour, minute = (int(x) for x in hhmm.split(":"))
             slot_dt = datetime.combine(day, time(hour, minute), tz)
             slot_id = slot_dt.strftime("%Y-%m-%dT%H:%M")
@@ -89,7 +101,11 @@ def due_slot(cfg: dict, state: dict, now: Optional[datetime] = None) -> Optional
 
 
 def slot_kind(cfg: dict, slot: str) -> str:
-    """The kind of post planned for a slot id ('2026-12-13T19:00'): its day in [schedule] week."""
+    """The kind of post planned for a slot id ('2026-12-13T19:00'): its own in [schedule.dates],
+    or its day's in [schedule] week."""
+    dated = dated_posts(cfg)
+    if slot in dated:
+        return dated[slot]["kind"]
     day = WEEKDAYS[datetime.strptime(slot[:10], "%Y-%m-%d").weekday()]
     return week_plan(cfg).get(day, "carousel")
 

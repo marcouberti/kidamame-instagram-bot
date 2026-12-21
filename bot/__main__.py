@@ -88,7 +88,10 @@ def cmd_prepare(args: argparse.Namespace) -> int:
             return 1
         shutil.rmtree(out, ignore_errors=True)
         out.mkdir(parents=True)
-        record = prepare_video(fmt, cfg, state, items, out, args.style)
+        planned = core.dated_posts(cfg).get(args.slot or "", {})  # a promo of a given date has its own style and hook
+        if planned.get("kind") != fmt:
+            planned = {}
+        record = prepare_video(fmt, cfg, state, items, out, args.style or planned.get("style"), planned.get("hook"))
         return finish_prepare(record, args, out)
 
     state = core.posts_of(state, video=False)  # carousels pick their facts ignoring reels
@@ -185,9 +188,10 @@ def video_mix(cfg: dict, kind: str, reels: dict, rng) -> str:
     return least_recent(["ambience", "music"], used, rng)
 
 
-def prepare_video(kind: str, cfg: dict, state: dict, items: list[dict], out, style: Optional[str] = None) -> dict:
+def prepare_video(kind: str, cfg: dict, state: dict, items: list[dict], out,
+                  style: Optional[str] = None, hook: Optional[str] = None) -> dict:
     """Render a reel (3 animals, one short fact each), the promo reel or a rush reel (~7 animals,
-    gently picking up the pace) into out/ (reel.mp4, cover.jpg). style: the promo's (default: the next in turn)."""
+    gently picking up the pace) into out/ (reel.mp4, cover.jpg). style, hook: the promo's (default: the next in turn)."""
     import random
 
     from .promo import BUILDERS, make_promo, promo_settings
@@ -219,7 +223,7 @@ def prepare_video(kind: str, cfg: dict, state: dict, items: list[dict], out, sty
         promos = [p for p in reels["posts"] if p.get("format") == "promo"]
         pc = promo_settings(cfg)
         style = style or least_recent([s for s in pc["styles"] if s in BUILDERS], [p.get("style") for p in promos], rng)
-        hook = least_recent(pc["hooks"], [p.get("hook") for p in promos], rng)
+        hook = hook or least_recent(pc["hooks"], [p.get("hook") for p in promos], rng)
         brand = cfg.get("brand", {})
         values = {"handle": brand.get("handle", ""), "app_name": brand.get("app_name", ""),
                   "facts_count": str(max(50, facts_count // 50 * 50))}
