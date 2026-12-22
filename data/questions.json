@@ -1,0 +1,168 @@
+{
+  "en": {
+    "savannah/ostrich/2": {
+      "question": "Do ostriches | really bury | their *heads?*",
+      "answer": "*Nope!* | They lie low | to hide.",
+      "detail": "Head in the sand? No air!",
+      "answer_focus": 92
+    },
+    "artic/greenland_shark/1": {
+      "question": "How long can | this shark | *live?*",
+      "answer": "Up to | *400 years!*",
+      "detail": "The record for backboned animals."
+    },
+    "amazon/sloth/2": {
+      "question": "How often does | a sloth *poop?*",
+      "answer": "Once | a *week!*",
+      "detail": "That's when it climbs down."
+    },
+    "australia/glowing_scorpion/1": {
+      "question": "What happens to | a scorpion under | *UV light?*",
+      "answer": "It glows | *blue-green!*",
+      "detail": "Nobody knows what the glow is for.",
+      "question_focus": 70
+    },
+    "savannah/crocodile/2": {
+      "question": "How does a croc | carry her | *babies?*",
+      "answer": "Gently, | in her *mouth!*",
+      "detail": "All the way down to the water.",
+      "question_focus": 80
+    },
+    "artic/polar_bear/1": {
+      "question": "What color | is a polar | bear's *fur?*",
+      "answer": "Not white: | it's *see-through!*",
+      "detail": "Hollow hairs trap warm air."
+    },
+    "savannah/hippo/2": {
+      "question": "Can hippos | *swim?*",
+      "answer": "*No!* They walk | on the riverbed.",
+      "detail": "Like astronauts on the moon."
+    },
+    "australia/dromedary/2": {
+      "question": "What's inside | a camel's | *hump?*",
+      "answer": "Not water: | it's *fat!*",
+      "detail": "Energy for weeks without food.",
+      "answer_focus": 88
+    },
+    "alps/woodkeeper/3": {
+      "question": "Where does a | woodpecker keep | its *tongue?*",
+      "answer": "Wrapped inside | its *skull!*",
+      "detail": "That's how long it is."
+    },
+    "artic/narwhal/1": {
+      "question": "Is a narwhal's | tusk a *horn?*",
+      "answer": "*Nope!* | It's a tooth.",
+      "detail": "Up to 10 feet long.",
+      "answer_focus": 25
+    },
+    "savannah/elephant/3": {
+      "question": "How do elephants | hear friends | *far away?*",
+      "answer": "With their | *feet!*",
+      "detail": "Rumbles travel through the ground.",
+      "answer_focus": 75
+    },
+    "australia/kangaroo/3": {
+      "question": "How big is | a newborn | *kangaroo?*",
+      "answer": "As big as a | *jelly bean!*",
+      "detail": "It grows up safe in mom's pouch."
+    },
+    "amazon/jaguar/3": {
+      "question": "In the Amazon, | what is a black | *panther?*",
+      "answer": "A *jaguar* | in dark fur!",
+      "detail": "Its spots are still there."
+    },
+    "artic/woolly_bear/1": {
+      "question": "What does this | caterpillar do | *in winter?*",
+      "answer": "It freezes | *solid!*",
+      "detail": "And thaws out alive in spring.",
+      "answer_focus": 85
+    },
+    "savannah/zebra/2": {
+      "question": "Why do zebras | have *stripes?*",
+      "answer": "To confuse | the *flies!*",
+      "detail": "At least, scientists think so."
+    },
+    "australia/emu/2": {
+      "question": "Who hatches | the *emu eggs?*",
+      "answer": "*Dad!* | All by himself.",
+      "detail": "He sits on them for two months."
+    },
+    "alps/owl/2": {
+      "question": "Why do owls | turn their *heads?*",
+      "answer": "Their eyes | *can't move!*",
+      "detail": "So the whole head turns instead.",
+      "question_focus": 85
+    },
+    "savannah/bug/3": {
+      "question": "How does a | dung beetle find | its way at *night?*",
+      "answer": "It follows | the *Milky Way!*",
+      "detail": "So it rolls its ball straight.",
+      "answer_focus": 60
+    },
+    "amazon/morpho_butterfly/1": {
+      "question": "Is this | blue butterfly | really *blue?*",
+      "answer": "*No!* It's a | trick of light.",
+      "detail": "No blue pigment, just tiny scales.",
+      "question_focus": 90
+    },
+    "sonoran/bald_eagle/2": {
+      "question": "Is the | *bald* eagle | really bald?",
+      "answer": "*Nope!* “Bald” | used to mean | white.",
+      "detail": "Young eagles are all brown."
+    },
+    "australia/hopping_mouse/2": {
+      "question": "How much water | does this mouse | *drink?*",
+      "answer": "Not a | *single drop!*",
+      "detail": "Its food gives it all it needs."
+    },
+    "artic/puffin/3": {
+      "question": "Where do | puffins *nest?*",
+      "answer": "Underground, | like *rabbits!*",
+      "detail": "Sometimes in an old rabbit burrow."
+    },
+    "savannah/giraffe/2": {
+      "question": "How many | neck bones does | a *giraffe* have?",
+      "answer": "*Seven.* | Just like you!",
+      "detail": "Each one is just much bigger.",
+      "answer_focus": 70
+    },
+    "amazon/leafcutter_ant/2": {
+      "question": "Do these ants | *eat* the leaves?",
+      "answer": "*No!* They use | them to farm.",
+      "detail": "They grow a fungus and eat that."
+    },
+    "australia/thorny_devil/2": {
+      "question": "How does this | lizard *drink?*",
+      "answer": "With its | *feet!*",
+      "detail": "Water climbs up between its scales.",
+      "question_focus": 85
+    },
+    "sonoran/desert_tarantula/3": {
+      "question": "What does a | growing tarantula | leave *behind?*",
+      "answer": "Its whole | *skin!*",
+      "detail": "It looks just like a ghost spider."
+    },
+    "australia/echidna/1": {
+      "question": "How is a baby | echidna *born?*",
+      "answer": "It hatches | from an *egg!*",
+      "detail": "And yes, it's a mammal.",
+      "question_focus": 85
+    },
+    "sonoran/puma/2": {
+      "question": "What sound | does a *puma* | make?",
+      "answer": "It doesn't roar: | it *purrs!*",
+      "detail": "And meows, like a house cat."
+    },
+    "australia/dingo/1": {
+      "question": "How does | a *dingo* call | its pack?",
+      "answer": "It *howls,* | like a wolf!",
+      "detail": "Unlike pet dogs, it rarely barks."
+    },
+    "sonoran/tumbleweed/3": {
+      "question": "Where are | tumbleweeds | *from?*",
+      "answer": "Not America: | *Russia!*",
+      "detail": "The famous kind, at least.",
+      "question_focus": 15
+    }
+  }
+}

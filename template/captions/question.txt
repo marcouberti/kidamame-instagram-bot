@@ -1,0 +1,11 @@
+{question} 🤔
+
+Ask your kid before the answer comes up!
+
+💡 {answer}
+
+💛 Send this to a parent whose kid never stops asking why.
+
+📱 {facts_count}+ more wild facts in {app_name}, the calm app for curious kids. No ads, works offline. Link in bio!
+
+{hashtags}

@@ -5,7 +5,7 @@ Commands:
                                Writes due/slot/kind to $GITHUB_OUTPUT.
   prepare [--slot S] [--format F] [--item ID] [--scene S] [--style S]
                                Pick a post and its animals/plants, render it + caption into out/:
-                               carousel (random format), animal, mix, habitat = slides; reel, promo, rush = video.
+                               carousel (random format), animal, mix, habitat = slides; reel, question, promo, rush = video.
                                Without --slot it is a local preview (state untouched).
   publish [--base-url URL] [--to auto|both|instagram|facebook] [--dry-run]
                                Publish out/ to Instagram and the Facebook Page, record it in state/posted.json.
@@ -14,6 +14,9 @@ Commands:
                                Render 3 animals, one short fact each, as a vertical video into out/reel/.
   promo [--style S] [--hook TEXT] [--music F] [--seed N]
                                Render the app teaser reel (hook, montage, closing card) into out/promo/.
+  question [FACT] [--song S] [--seed N]
+                               Render a question about one animal and its answer, into out/question/
+                               (default: the next one of data/questions.json).
   rush [--items IDS] [--count N] [--song S] [--sound S] [--mix M] [--seed N]
                                Render the fact reel with ~7 animals, gently picking up the pace, into out/rush/.
   refresh-token                Print a refreshed long-lived token (reads IG_ACCESS_TOKEN).
@@ -190,7 +193,7 @@ def video_mix(cfg: dict, kind: str, reels: dict, rng) -> str:
 
 def prepare_video(kind: str, cfg: dict, state: dict, items: list[dict], out,
                   style: Optional[str] = None, hook: Optional[str] = None) -> dict:
-    """Render a reel (3 animals, one short fact each), the promo reel or a rush reel (~7 animals,
+    """Render a reel (3 animals, one short fact each), a question reel, the promo reel or a rush reel (~7 animals,
     gently picking up the pace) into out/ (reel.mp4, cover.jpg). style, hook: the promo's (default: the next in turn)."""
     import random
 
@@ -210,6 +213,15 @@ def prepare_video(kind: str, cfg: dict, state: dict, items: list[dict], out,
         extra = {}
         caption = build_caption(post, cfg, values)
         item_ids, fact_ids, cycle = [i["id"] for i in post.items], [e.fact["id"] for e in post.entries], post.cycle
+    elif kind == "question":
+        from .question import make_question, next_question, question_caption, question_post
+
+        post = question_post(next_question(cfg, reels["posts"], eligible), eligible)
+        values = build_values(post, cfg, facts_count)
+        _, plan = make_question(post, cfg, values, out, rng=rng)
+        extra = {}
+        caption = question_caption(post, cfg, values)
+        item_ids, fact_ids, cycle = [i["id"] for i in post.items], [e.fact["id"] for e in post.entries], state.get("cycle", 1)
     elif kind == "rush":
         from .rush import make_rush, rush_post
 
@@ -446,6 +458,29 @@ def cmd_reel(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_question(args: argparse.Namespace) -> int:
+    import random
+
+    from .question import load_questions, make_question, next_question, question_caption, question_post
+
+    cfg, items = core.load_config(), core.load_items()
+    questions = load_questions(cfg)
+    posts = core.load_state().get("posts", [])
+    args.fact = args.fact or next_question(cfg, posts, core.eligible_items(items, cfg))
+    if args.fact not in questions:
+        print("Choose a question: " + ", ".join(questions), file=sys.stderr)
+        return 1
+    post = question_post(args.fact, items)
+    out = core.OUT_DIR / "question"
+    facts_count = sum(len(i["facts"]) for i in items)
+    values = {"app_name": cfg.get("brand", {}).get("app_name", ""), "facts_count": str(max(50, facts_count // 50 * 50))}
+    video, _ = make_question(post, cfg, values, out, rng=random.Random(args.seed), song=audio_file(args.song))
+    (out / "soundtrack.wav").unlink(missing_ok=True)
+    save_captions(question_caption(post, cfg, values), cfg, out)
+    print(f"Video: {video} (+ caption.txt)")
+    return 0
+
+
 def cmd_promo(args: argparse.Namespace) -> int:
     import random
     from pathlib import Path
@@ -662,7 +697,7 @@ def main() -> int:
     p = sub.add_parser("prepare")
     p.add_argument("--slot")
     p.add_argument("--format", choices=core.KINDS,
-                   help="carousel (random format, see [formats]; the default), animal, mix, habitat, reel, promo or rush")
+                   help="carousel (random format, see [formats]; the default), animal, mix, habitat, reel, question, promo or rush")
     p.add_argument("--item", help="Animal format with this item, e.g. alps/fox")
     p.add_argument("--scene", help="Habitat format with this scene, e.g. Alps")
     p.add_argument("--style", help="Promo format in this style, e.g. app_phone (default: the next in turn)")
@@ -703,6 +738,12 @@ def main() -> int:
                    help="Audio: nature ambience, a song with the ambience under it, or the song only "
                         "(default: [promo] mix)")
     p.set_defaults(func=cmd_promo)
+
+    p = sub.add_parser("question")
+    p.add_argument("fact", nargs="?", help="A fact of data/questions.json, e.g. savannah/ostrich/2 (default: the next one)")
+    p.add_argument("--seed", type=int, help="Random seed, to render the same reel again")
+    p.add_argument("--song", help='A song from [reel] songs_dir, e.g. "Forest Watchers_2"')
+    p.set_defaults(func=cmd_question)
 
     p = sub.add_parser("rush")
     p.add_argument("--items", help="Item ids, comma-separated, in order (default: random animals, the places taking turns)")

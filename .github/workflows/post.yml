@@ -21,6 +21,7 @@ on:
         options:
           - auto
           - reel
+          - question
           - promo
           - promo app_phone
           - promo app_tablet
@@ -91,7 +92,7 @@ jobs:
           python -m playwright install --with-deps chromium
 
       - name: Install ffmpeg
-        if: steps.due.outputs.due == 'true' && contains(fromJSON('["reel", "promo", "rush"]'), steps.due.outputs.kind)
+        if: steps.due.outputs.due == 'true' && contains(fromJSON('["reel", "question", "promo", "rush"]'), steps.due.outputs.kind)
         run: which ffmpeg || (sudo apt-get update -q && sudo apt-get install -yq ffmpeg)
 
       - name: Render post

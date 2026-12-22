@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+{#-
+  Kidamame question reel: one animal, one question, the answer; vertical 1080x1920, about 8 seconds.
+  The question is all there from the first frame, over the animal's main illustration; a thin bar fills up
+  while you guess; then the fact's illustration swipes in with the answer. No tag during the
+  video and no closing card: at the end the app and the store badges take the place of the answer, over the animal.
+
+  Captured frame by frame like reel.html: all motion must be CSS animations. Times are in seconds.
+
+  Variables:
+    q.question        words (list of {text, hi, at}, or {br})
+    q.answer          words          q.detail   the small line under it, from q.detail_at
+    q.name            the animal     q.images / q.bgs   [question's, answer's]
+    q.focus           what to keep of the two square illustrations, 0 = left end, 50 = middle, 100 = right end
+    q.reveal_at       when the answer's illustration starts swiping in      q.slide   how long that takes
+    q.sign_at         when the app and the badges appear     q.duration   total length
+    app_name, facts_count
+
+  Instagram safe zone: text between y 270 (header) and y 1600 (caption); the profile grid shows y 240-1680.
+-#}
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: "Baloo 2"; font-weight: 400 800; src: url("fonts/Baloo2-Variable.ttf"); }
+  @font-face { font-family: "Nunito"; font-weight: 800; src: url("fonts/Nunito-ExtraBold.ttf"); }
+  @font-face { font-family: "Nunito"; font-weight: 900; src: url("fonts/Nunito-Black.ttf"); }
+
+  :root { --yellow: #ffc84a; --ink: #fff8eb; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; background: #000; }
+  .reel {
+    position: relative; width: 1080px; height: 1920px; overflow: hidden; isolation: isolate;
+    font-family: "Nunito", sans-serif; color: var(--ink);
+  }
+  .frame { position: absolute; inset: 0; overflow: hidden; }
+  .frame .art {
+    position: absolute; left: 0; top: 690px; width: 1080px; height: 1300px;
+    mask-image: linear-gradient(180deg, transparent 0%, #000 18%, #000 84%, transparent 100%);
+  }
+  .frame img { width: 100%; height: 100%; object-fit: cover; display: block; transform-origin: 50% 45%; }
+  .frame .shade {
+    position: absolute; left: 0; right: 0; top: 0; height: 1000px;
+    background: linear-gradient(180deg, rgba(20, 14, 10, .38) 0%, rgba(20, 14, 10, .18) 60%, rgba(20, 14, 10, 0) 100%);
+  }
+  @keyframes closer { from { transform: scale(1); } to { transform: scale(1.14); } }
+  @keyframes back { from { transform: scale(1.14); } to { transform: scale(1); } }
+  @keyframes swipe {
+    from { transform: translateX(1260px) skewX(-8deg); }
+    to { transform: translateX(0) skewX(0); }
+  }
+
+  .line { position: absolute; left: 60px; right: 60px; top: 330px; z-index: 2; text-align: center; text-shadow: 0 6px 28px rgba(0, 0, 0, .45); }
+  .big { font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: 118px; line-height: 1.02; letter-spacing: -1px; text-wrap: balance; }
+  .w { display: inline-block; }
+  .w.hi { color: var(--yellow); }
+  .detail { margin: 22px auto 0; max-width: 820px; font-weight: 900; font-size: 48px; line-height: 1.22; text-wrap: balance; }
+  .bar { width: 420px; height: 14px; margin: 40px auto 0; border-radius: 9px; background: rgba(255, 248, 235, .28); overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: 9px; background: var(--yellow); transform-origin: 0 50%; }
+  @keyframes fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  @keyframes pop {
+    from { opacity: 0; transform: translateY(26px) scale(.8); }
+    60% { opacity: 1; transform: translateY(-4px) scale(1.06); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+  @keyframes out { from { opacity: 1; } to { opacity: 0; transform: translateY(-20px); } }
+
+  .sign { top: 370px; }
+  .app { display: flex; justify-content: center; align-items: center; gap: 28px; text-align: left; }
+  .app img { width: 150px; height: 150px; border-radius: 35px; }
+  .app b { display: block; font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: 70px; line-height: 1.05; letter-spacing: -1px; }
+  .app span { display: block; font-weight: 900; font-size: 40px; line-height: 1.2; color: var(--yellow); }
+  /* Official US badges: same height, each its own width (Google's is longer). */
+  .badges { margin-top: 48px; display: flex; justify-content: center; gap: 28px; }
+  .badges img { height: 124px; width: auto; display: block; }
+</style>
+</head>
+<body>
+{%- macro line(words, pop) %}{% for w in words %}{% if w.br %}<br>{% else %}<span class="w{{ ' hi' if w.hi }}"{% if pop %} style="animation: pop .45s cubic-bezier(.2, 1.4, .4, 1) {{ w.at }}s both;"{% endif %}>{{ w.text }}</span> {% endif %}{% endfor %}{% endmacro %}
+<div class="reel">
+  <div class="frame" style="background: rgb({{ q.bgs[0] }});">
+    <div class="art"><img src="{{ q.images[0] }}" alt="" style="object-position: {{ q.focus[0] }}% 50%; animation: closer {{ q.reveal_at + q.slide }}s linear 0s both;"></div>
+    <div class="shade"></div>
+  </div>
+  <div class="frame" style="background: rgb({{ q.bgs[1] }}); animation: swipe {{ q.slide }}s cubic-bezier(.6, 0, .3, 1) {{ q.reveal_at }}s both;">
+    <div class="art"><img src="{{ q.images[1] }}" alt="" style="object-position: {{ q.focus[1] }}% 50%; transform-origin: {{ q.focus[1] }}% 45%; animation: back {{ q.duration - q.reveal_at }}s linear {{ q.reveal_at }}s both;"></div>
+    <div class="shade"></div>
+  </div>
+
+  <div class="line" style="animation: out .25s ease {{ q.reveal_at - 0.05 }}s both;">
+    <div class="big">{{ line(q.question, false) }}</div>
+    <div class="bar"><i style="animation: fill {{ q.reveal_at - 0.5 }}s linear .4s both;"></i></div>
+  </div>
+  <div class="line" style="animation: out .25s ease {{ q.sign_at }}s both;">
+    <div class="big">{{ line(q.answer, true) }}</div>
+    <div class="detail" style="animation: rise .4s ease {{ q.detail_at }}s both;">{{ q.detail }}</div>
+  </div>
+  <div class="line sign" style="animation: rise .4s ease {{ q.sign_at + 0.2 }}s both;">
+    <div class="app">
+      <img src="assets/app_icon.png" alt="">
+      <p><b>{{ app_name }}</b><span>{{ facts_count }}+ wild facts for curious kids</span></p>
+    </div>
+    <div class="badges">
+      <img src="assets/app_store_badge_us.svg" alt="Download on the App Store">
+      <img src="assets/google_play_badge_us.svg" alt="Get it on Google Play">
+    </div>
+  </div>
+</div>
+<script>
+  window.fitText = function () {};
+  var animations;
+  window.seek = function (t) {
+    animations = animations || document.getAnimations();
+    animations.forEach(function (a) { a.pause(); a.currentTime = t * 1000; });
+  };
+</script>
+</body>
+</html>

@@ -7,7 +7,7 @@ and to the Kidamame Facebook Page: a post every day, four reels and three carous
 config.toml                  schedule, language, hashtags, scene names
 template/base.html           shared slide layout (Jinja2, one <section class="slide"> = one image)
 template/<format>.html       cover of each carousel format: animal.html, mix.html, habitat.html
-template/reel.html           fact reel (also the rush reel); template/promo.html: app teaser; template/cta.html: their closing card; template/app_tag.html: the app's tag at the top of all of them
+template/reel.html           fact reel (also the rush reel); template/promo.html: app teaser; template/question.html: question reel; template/cta.html: the others' closing card; template/app_tag.html: the app's tag at the top of all but the question reel
 template/captions/           caption template for each format
 data/items.json              animals/plants/places exported from the Unity project, with their facts
 data/short_facts.json        a short hook version of every fact, used by the reels
@@ -27,7 +27,7 @@ tools/export_facts.py        exports the facts from the Unity project
 
    | Mon | Tue | Wed | Thu | Fri | Sat | Sun |
    |---|---|---|---|---|---|---|
-   | reel | animal carousel | reel | mix carousel | rush reel | habitat carousel | promo reel |
+   | question reel | animal carousel | question reel | mix carousel | rush reel | habitat carousel | promo reel |
 
 2. Carousels come in three formats (with `carousel` in the calendar the format is random, weighted by `[formats]`):
    - **animal**: one animal/plant with 3 of its facts.
@@ -46,6 +46,9 @@ tools/export_facts.py        exports the facts from the Unity project
    `alternate` switches between nature only and music, and the state records which one each reel had:
    - **reel**: 3 animals from 3 different habitats, one short fact each (`data/short_facts.json`).
      Reels have their own fact cycles, separate from the carousels'.
+   - **question**: one animal, a question and its answer, about 9 seconds (`data/questions.json`, 30 of them
+     for now). They go out in the order of the file; one repeats only when all have been out. No tag at the top
+     and no closing card: the app and the store badges appear at the end, over the animal. Always with music.
    - **promo**: the app teaser for parents (hook, montage of illustrations, closing card with the app).
      Style and hook rotate: the least recently used one goes out.
    - **rush**: the fact reel with 7 animals, gently picking up the pace: each one stays a little less
@@ -192,6 +195,7 @@ the secret.
 
 - `auto`: a carousel in a random format, with the weights of `[formats]` in `config.toml`;
 - `reel`: a reel with 3 animals, one short fact each; `promo`: the app teaser reel, in the next style in turn;
+  `question`: the next question about an animal, with its answer;
   `rush`: the fact reel with 7 animals, gently picking up the pace;
 - `animal`, `mix`, `habitat`: a carousel in that format, with randomly picked content;
 - `habitat Alps`, `habitat Amazon`, `habitat Arctic`, `habitat Australia`, `habitat Savannah`, `habitat Sonoran`:
@@ -236,6 +240,8 @@ python -m bot prepare --scene Artic      # habitat format with a specific scene
 python -m bot prepare --format reel      # preview of the calendar's reel post (video + caption in out/)
 python -m bot promo                      # promo reel for parents in out/promo/ (random style and hook)
 python -m bot promo --style grid         # styles: classic, grid, wall, tour, app_phone, app_tablet (the app on a floating device); only with --style: app, app_big (they need the screen recording, not in the repo)
+python -m bot question                   # question reel: the next one of data/questions.json, in out/question/
+python -m bot question savannah/ostrich/2 # a chosen question
 python -m bot reel                       # reel: 3 animals from different places, one short fact each, in out/reel/
 python -m bot reel --items alps/fox,artic/narwhal,savannah/lion   # chosen animals
 python -m bot reel --facts "First *fact*.;Second.;Third."         # short facts written by hand
@@ -250,7 +256,7 @@ python -m bot archive --dry-run          # the release notes of the published po
 ```
 
 Previews do not change the state and publish nothing. The caption is saved next to the slides or the video,
-also by `reel`, `promo` and `rush`, ready to copy: `caption.txt` with `Link in bio`, `caption_facebook.txt`
+also by `reel`, `question`, `promo` and `rush`, ready to copy: `caption.txt` with `Link in bio`, `caption_facebook.txt`
 with the link.
 
 ## Updating the facts
@@ -269,14 +275,14 @@ the reel uses the `[reel] placeholders` and prints a warning.
 ## Customizing
 
 - **Calendar and times**: `[schedule]` in `config.toml`: `week` says what goes out each day
-  (`carousel`, `animal`, `mix`, `habitat`, `reel`, `promo`, `rush`; nothing on days not listed),
+  (`carousel`, `animal`, `mix`, `habitat`, `reel`, `question`, `promo`, `rush`; nothing on days not listed),
   `times = ["09:00", "18:00"]` for two posts a day (both of the day's kind). `[schedule.dates]` plans single
   posts by date and time, e.g. for the holidays: on top of the week's, or in their place at the same time;
   a promo there can have its own style and hook.
 - **Formats**: `[formats.*]` in `config.toml`. `weight` sets how often each one goes out (0 = never).
 - **Design**: `template/base.html` for the shared slides, `template/<format>.html` for the covers.
   The available variables and instructions are at the top of `base.html`.
-- **Text and hashtags**: `template/captions/<format>.txt` (also `reel.txt`, `promo.txt` and `rush.txt`) and
+- **Text and hashtags**: `template/captions/<format>.txt` (also `reel.txt`, `question.txt`, `promo.txt` and `rush.txt`) and
   `[caption]` / `[scenes.*]` in `config.toml`.
 - **Reels**: `[reel]` (facts, timing, audio mix and levels), `[promo]` (hooks, texts, chips, audio mix)
   and `[rush]` (how many animals, how fast, audio mix, items that are not animals)

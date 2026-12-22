@@ -10,10 +10,11 @@ times = ["19:00"]
 #   carousel                 a carousel in a random format (weights in [formats.*] below)
 #   animal, mix, habitat     a carousel in that format
 #   reel                     a reel: 3 animals from different places, one short fact each
+#   question                 a reel: a question about one animal, then the answer (data/questions.json, in that order)
 #   promo                    the app teaser reel for parents (style and hook rotate)
 #   rush                     a reel: the fact reel with 7 animals, gently picking up the pace
 # While growing the audience: reels most days (they reach people who do not follow yet), carousels in between.
-week = { mon = "reel", tue = "animal", wed = "reel", thu = "mix", fri = "rush", sat = "habitat", sun = "promo" }
+week = { mon = "question", tue = "animal", wed = "question", thu = "mix", fri = "rush", sat = "habitat", sun = "promo" }
 # If GitHub runs late, a slot can still be published up to this many hours after its time.
 max_delay_hours = 4
 
