@@ -104,6 +104,9 @@ def build_caption(post: Post, cfg: dict, values: dict[str, str]) -> str:
     tags = build_hashtags(post, cfg)
     template = (ROOT / format_cfg(cfg, post.format)["caption"]).read_text(encoding="utf-8")
     caption = template.format(**values, hashtags=" ".join(tags)).strip()
+    if post.question:  # the first line is all that shows before "more": the cover's question
+        question = " ".join(post.question.replace("*", "").replace("|", " ").split())
+        caption = "\n".join([f"{question} 🤔 The answer is inside!"] + caption.split("\n")[1:])
     if len(caption) > 2200:
         raise RuntimeError(f"Caption too long ({len(caption)} > 2200 characters)")
     return caption
@@ -121,6 +124,12 @@ def facebook_caption(caption: str, cfg: dict) -> str:
         keep = lines[-1].split()[: int(fb.get("max_hashtags", 3))]
         lines[-1] = " ".join(keep)
     return "\n".join(lines).strip()
+
+
+def question_lines(question: str) -> list[list[tuple[str, bool]]]:
+    """"Why do | *zebras...*" as lines of (text, highlighted) pieces: | = line break, *...* = highlighted."""
+    return [[(piece, n % 2 == 1) for n, piece in enumerate(line.strip().split("*")) if piece]
+            for line in question.split("|")]
 
 
 def build_context(post: Post, cfg: dict, values: dict[str, str]) -> dict:
@@ -164,6 +173,7 @@ def build_context(post: Post, cfg: dict, values: dict[str, str]) -> dict:
             "scene_name": values["scene_name"],
             "cover": cover["cover"],
             "cover_bg": cover["bg"],
+            "question": question_lines(post.question) if post.question else [],
             "subjects": items,
             "facts": facts,
         },

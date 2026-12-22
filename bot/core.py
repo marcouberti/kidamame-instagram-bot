@@ -8,7 +8,7 @@ from collections import Counter
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
-from typing import Optional
+from typing import Collection, Optional
 from zoneinfo import ZoneInfo
 
 try:
@@ -19,6 +19,8 @@ except ImportError:  # Python < 3.11
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG_PATH = ROOT / "config.toml"
 ITEMS_PATH = ROOT / "data" / "items.json"
+QUESTIONS_PATH = ROOT / "data" / "questions.json"              # question reels: question, answer, detail
+COVER_QUESTIONS_PATH = ROOT / "data" / "cover_questions.json"  # carousel covers: question only
 STATE_PATH = ROOT / "state" / "posted.json"
 OUT_DIR = ROOT / "out"
 
@@ -128,6 +130,9 @@ def posts_of(state: dict, video: bool) -> dict:
 # the least posted fact. No fact is repeated until every fact has been posted once (one round).
 # To keep whole animals available for "animal" posts, "animal" prefers items whose facts are all
 # fresh, while "mix" and "habitat" prefer items that already have some facts used (leftovers).
+#
+# The cover asks a question about one of the facts (cover_questions), and that fact, the answer, comes first.
+# Only when no fresh fact has a question the cover is the plain one, with the title.
 
 FORMATS = ("animal", "mix", "habitat")
 
@@ -145,6 +150,7 @@ class Post:
     cycle: int
     cover_item: Optional[dict] = None  # animal: the item, habitat: the scene's place, mix: None
     scene: Optional[str] = None  # habitat only
+    question: Optional[str] = None  # the cover's question, answered by the first entry
 
     @property
     def items(self) -> list[dict]:
@@ -168,6 +174,21 @@ def eligible_items(items: list[dict], cfg: dict) -> list[dict]:
         if facts:
             out.append({**item, "facts": facts})
     return out
+
+
+def animals_only(items: list[dict], cfg: dict) -> list[dict]:
+    """Without plants, objects and places: [rush] skip and the places of [scenes.*]."""
+    skip = set(cfg.get("rush", {}).get("skip", [])) | set(place_ids(cfg).values())
+    return [i for i in items if i["id"] not in skip]
+
+
+def cover_questions(cfg: dict) -> dict[str, str]:
+    """{fact id: question for a carousel cover}: first the ones written for the covers, then the question
+    reels', so that a carousel asks what a reel has already asked only when the others are used up."""
+    lang = cfg.get("content", {}).get("language", "en")
+    covers = json.loads(COVER_QUESTIONS_PATH.read_text(encoding="utf-8")).get(lang, {})
+    reels = json.loads(QUESTIONS_PATH.read_text(encoding="utf-8")).get(lang, {})
+    return {**covers, **{f: q["question"] for f, q in reels.items() if f not in covers}}
 
 
 def facts_per_post(cfg: dict) -> int:
@@ -223,8 +244,20 @@ class Freshness:
         chosen = sorted(item["facts"], key=lambda f: (self.counts[f["id"]], f["index"]))[:n]
         return sorted(chosen, key=lambda f: f["index"])
 
-    def one_fact(self, item: dict, rng: random.Random) -> dict:
-        return rng.choice(self.fresh(item) or item["facts"])
+    def one_fact(self, item: dict, rng: random.Random, keep: Collection[str] = ()) -> dict:
+        """A random fresh fact; those in keep (they have a cover question of their own) only if there is no other."""
+        fresh = self.fresh(item)
+        return rng.choice([f for f in fresh if f["id"] not in keep] or fresh or item["facts"])
+
+
+def _reel_questions(cfg: dict) -> set[str]:
+    lang = cfg.get("content", {}).get("language", "en")
+    return set(json.loads(QUESTIONS_PATH.read_text(encoding="utf-8")).get(lang, {}))
+
+
+def _question_fact(item: dict, fresh: Freshness, questions: list[str]) -> Optional[dict]:
+    """The item's fresh fact with a cover question, if any."""
+    return next((f for f in fresh.fresh(item) if f["id"] in questions), None)
 
 
 # animal --------------------------------------------------------------------
@@ -232,13 +265,23 @@ class Freshness:
 
 def animal_post(item: dict, cfg: dict, state: dict, fresh: Optional[Freshness] = None) -> Post:
     fresh = fresh or Freshness([item], state, {})
-    facts = fresh.best_facts(item, facts_per_post(cfg))
-    return Post(format="animal", entries=[Entry(item, f) for f in facts], cycle=fresh.round, cover_item=item)
+    n, questions = facts_per_post(cfg), cover_questions(cfg)
+    asked = sorted((f for f in item["facts"] if f["id"] in questions), key=lambda f: fresh.counts[f["id"]])[:1]
+    others = {**item, "facts": [f for f in item["facts"] if f not in asked]}
+    facts = asked + fresh.best_facts(others, n - len(asked))
+    return Post(format="animal", entries=[Entry(item, f) for f in facts], cycle=fresh.round, cover_item=item,
+                question=questions[asked[0]["id"]] if asked else None)
 
 
 def pick_animal(eligible: list[dict], cfg: dict, state: dict, fresh: Freshness, rng: random.Random) -> Post:
     """An item with as many fresh facts as the post needs, avoiding the scene of the last post(s)."""
     n = facts_per_post(cfg)
+    questions = list(cover_questions(cfg))
+    asked = [i for i in eligible if _question_fact(i, fresh, questions)]
+    full = [i for i in asked if fresh.n_fresh(i) >= n]
+    reels = _reel_questions(cfg)
+    not_in_reels = [i for i in full if _question_fact(i, fresh, questions)["id"] not in reels]
+    eligible = not_in_reels or full or asked or eligible
     score = {i["id"]: min(fresh.n_fresh(i), n) for i in eligible}
     top = max(score.values())
     pool = [i for i in eligible if score[i["id"]] == top]
@@ -272,22 +315,38 @@ def _good(item: dict, state: dict, cfg: dict, fresh: Freshness) -> bool:
     return fresh.n_fresh(item) > 0 and item["id"] not in recent_items(state.get("posts", []), cfg)
 
 
+def _lead(ranked: list[dict], cfg: dict, state: dict, fresh: Freshness) -> Optional[Entry]:
+    """The animal of the cover's question: not posted recently, in the order of cover_questions' two groups
+    (the covers' own first), then the best ranked."""
+    questions = cover_questions(cfg)
+    reels = _reel_questions(cfg)
+    recent = recent_items(state.get("posts", []), cfg)
+    found = [Entry(i, f) for i in ranked for f in [_question_fact(i, fresh, list(questions))] if f]
+    return min(found, key=lambda e: (e.item["id"] in recent, e.fact["id"] in reels), default=None)
+
+
 def pick_mix(eligible: list[dict], cfg: dict, state: dict, fresh: Freshness, rng: random.Random,
              n: Optional[int] = None) -> Post:
     """N items from N different scenes (fewer scenes than N: some repeat), one fresh fact each."""
     n = n or facts_per_post(cfg)
+    ranked = _ranked(eligible, cfg, state, fresh, rng)
+    lead = _lead(ranked, cfg, state, fresh)
     by_scene: dict[str, list[dict]] = {}
-    for item in _ranked(eligible, cfg, state, fresh, rng):
-        by_scene.setdefault(item["scene"], []).append(item)
+    for item in ranked:
+        if not (lead and item["scene"] == lead.item["scene"]):
+            by_scene.setdefault(item["scene"], []).append(item)
     # Scenes whose best item is a good one first, random otherwise.
     scenes = sorted(by_scene, key=lambda sc: (not _good(by_scene[sc][0], state, cfg, fresh), rng.random()))
     chosen: list[dict] = []
+    if lead:
+        n -= 1
     while len(chosen) < n and any(by_scene.values()):
         for scene in scenes:
             if len(chosen) < n and by_scene[scene]:
                 chosen.append(by_scene[scene].pop(0))
-    entries = [Entry(i, fresh.one_fact(i, rng)) for i in chosen]
-    return Post(format="mix", entries=entries, cycle=fresh.round)
+    entries = ([lead] if lead else []) + [Entry(i, fresh.one_fact(i, rng, cover_questions(cfg))) for i in chosen]
+    return Post(format="mix", entries=entries, cycle=fresh.round,
+                question=cover_questions(cfg)[lead.fact["id"]] if lead else None)
 
 
 def pick_habitat(eligible: list[dict], all_items: list[dict], cfg: dict, state: dict, fresh: Freshness,
@@ -308,18 +367,20 @@ def pick_habitat(eligible: list[dict], all_items: list[dict], cfg: dict, state: 
                or [sc for sc in by_scene if with_fresh[sc] > 0] or list(by_scene))
     options = [sc for sc in options if sc.lower() not in avoid] or options
     chosen_scene = rng.choice(sorted(options))
-    chosen = by_scene[chosen_scene][:n]
+    ranked = by_scene[chosen_scene]
+    lead = _lead(ranked, cfg, state, fresh)
+    chosen = [i for i in ranked if not lead or i["id"] != lead.item["id"]][: n - 1 if lead else n]
     place_id = place_ids(cfg).get(chosen_scene.lower())
     place = next((i for i in all_items if i["id"] == place_id), None)
-    entries = [Entry(i, fresh.one_fact(i, rng)) for i in chosen]
-    return Post(format="habitat", entries=entries, cycle=fresh.round, cover_item=place or chosen[0],
-                scene=chosen_scene)
+    entries = ([lead] if lead else []) + [Entry(i, fresh.one_fact(i, rng, cover_questions(cfg))) for i in chosen]
+    return Post(format="habitat", entries=entries, cycle=fresh.round, cover_item=place or entries[0].item,
+                scene=chosen_scene, question=cover_questions(cfg)[lead.fact["id"]] if lead else None)
 
 
 def pick_post(items: list[dict], cfg: dict, state: dict, fmt: Optional[str] = None,
               scene: Optional[str] = None, rng: Optional[random.Random] = None) -> Post:
     rng = rng or random.Random()
-    eligible = eligible_items(items, cfg)
+    eligible = animals_only(eligible_items(items, cfg), cfg)
     if not eligible:
         raise RuntimeError("No eligible items: check [content] in config.toml")
     fresh = Freshness(eligible, state, cfg)

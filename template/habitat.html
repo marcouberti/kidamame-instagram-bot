@@ -12,6 +12,18 @@
 {% endblock %}
 
 {% block cover %}
+{% if post.question %}
+{% set lead = post.subjects[0] %}
+<section class="slide cover" style="background: rgb({{ lead.bg }})">
+  <img class="ask-img" src="{{ lead.cover }}" alt="" style="-webkit-mask-image: {{ mask(58, 100) }}; mask-image: {{ mask(58, 100) }};">
+  <div class="top-tag"><img src="assets/app_icon.png" alt="">{{ app_name }}</div>
+  <div class="content">
+    <div class="kicker fit-width" style="white-space: nowrap">{{ post.facts | length }} WILD FACTS FROM THE {{ post.scene_name | upper }}</div>
+    {% include "ask.html" %}
+  </div>
+  <div class="grain"></div>
+</section>
+{% else %}
 <section class="slide cover" style="background: rgb({{ post.cover_bg }})">
   <img class="cover-img" src="{{ post.cover }}" alt="">
   <div class="cover-fade" style="background: linear-gradient(180deg, {{ fade(post.cover_bg, 34, 80) }})"></div>
@@ -28,4 +40,5 @@
   </div>
   <div class="grain"></div>
 </section>
+{% endif %}
 {% endblock %}

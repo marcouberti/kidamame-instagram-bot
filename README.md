@@ -30,12 +30,16 @@ tools/export_facts.py        exports the facts from the Unity project
    | question reel | animal carousel | question reel | mix carousel | rush reel | habitat carousel | promo reel |
 
 2. Carousels come in three formats (with `carousel` in the calendar the format is random, weighted by `[formats]`):
-   - **animal**: one animal/plant with 3 of its facts.
-   - **mix**: 3 animals/plants from 3 different habitats, one fact each ("around the world").
-   - **habitat**: 3 animals/plants from the same habitat, one fact each, with the place's illustration
-     on the cover (`place` in `[scenes.*]`).
+   - **animal**: one animal with 3 of its facts.
+   - **mix**: 3 animals from 3 different habitats, one fact each ("around the world").
+   - **habitat**: 3 animals from the same habitat, one fact each.
 
-   No fact repeats until all of them have been used (about 140 posts), then a new cycle starts.
+   The cover asks a question about one of the animals and the first fact is the answer. The questions are in
+   `data/cover_questions.json`; when they are used up, those of the question reels (`data/questions.json`), and
+   then a plain cover with the title. Only animals: plants, objects and places (`[rush] skip` and `place` in
+   `[scenes.*]`) go out only by hand, with `--item` or the `item` field.
+
+   No fact repeats until all of them have been used (about 100 posts), then a new cycle starts.
    Animal posts pick animals whose facts are all still new; mix and habitat use up partly used animals
    first. The bot also avoids the previous post's scene and, for mix and habitat, animals from the
    latest posts.

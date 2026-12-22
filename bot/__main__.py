@@ -5,7 +5,7 @@ Commands:
                                Writes due/slot/kind to $GITHUB_OUTPUT.
   prepare [--slot S] [--format F] [--item ID] [--scene S] [--style S]
                                Pick a post and its animals/plants, render it + caption into out/:
-                               carousel (random format), animal, mix, habitat = slides; reel, question, promo, rush = video.
+                               carousel (random format), animal, mix, habitat = slides, with a question on the cover; reel, question, promo, rush = video.
                                Without --slot it is a local preview (state untouched).
   publish [--base-url URL] [--to auto|both|instagram|facebook] [--dry-run]
                                Publish out/ to Instagram and the Facebook Page, record it in state/posted.json.

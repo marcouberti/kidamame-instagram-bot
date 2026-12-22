@@ -1,0 +1,3 @@
+{#- The cover's question and the invitation to swipe: included by the covers of animal, mix and habitat. -#}
+<h1 class="ask"><span class="fit-width">{% for line in post.question %}{% for text, strong in line %}{% if strong %}<em>{{ text }}</em>{% else %}{{ text }}{% endif %}{% endfor %}{% if not loop.last %}<br>{% endif %}{% endfor %}</span></h1>
+<div class="ask-row"><span>Swipe for the answer</span><span class="next-btn"></span></div>

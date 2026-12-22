@@ -47,14 +47,16 @@ exclude = []
 avoid_same_scene_posts = 1
 # "mix" and "habitat" posts skip animals/plants that appeared in the last N posts.
 avoid_recent_items = 15
-# No fact is repeated until every fact has been published once (about 140 posts with 3 facts each);
+# No fact is repeated until every fact has been published once (about 100 posts with 3 facts each);
 # then a new round starts. With false, the bot stops instead.
 restart_when_exhausted = true
 
 # Post formats. Each post picks one at random, with these weights (0 = never).
-#   animal   one animal/plant: cover + facts_per_post of its facts
-#   mix      facts_per_post animals/plants from different scenes, one fact each
-#   habitat  facts_per_post animals/plants from one scene, one fact each
+#   animal   one animal: cover + facts_per_post of its facts
+#   mix      facts_per_post animals from different scenes, one fact each
+#   habitat  facts_per_post animals from one scene, one fact each
+# The cover asks a question about the first fact (data/cover_questions.json). Plants, objects and places
+# ([rush] skip below) are never picked: only by hand, with --item.
 # Optional per format: template = "template/<format>.html", caption = "template/captions/<format>.txt".
 [formats.animal]
 weight = 2
@@ -179,7 +181,7 @@ curve = 1.3               # how late the speed-up comes: 1 = right from the star
 cta_seconds = 3.5
 # Audio: ambience, music, music_only or alternate (see [reel] mix).
 mix = "music"
-# Items that are not animals (plants, places, things): never in a rush reel.
+# Items that are not animals (plants, places, things): never in a rush reel, nor picked for a carousel.
 skip = [
   "alps/birch", "alps/chalet", "alps/edelweiss", "alps/mushrooms", "alps/pine_tree", "alps/spruce",
   "alps/stone_tower", "alps/three_zinnen",

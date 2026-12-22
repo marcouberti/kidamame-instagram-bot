@@ -17,11 +17,10 @@ from typing import Optional
 
 from . import audio
 from .colors import resolve_color
-from .core import ROOT, Entry, Post
+from .core import QUESTIONS_PATH as QUESTIONS, ROOT, Entry, Post
 from .reel import capture_video
 from .render import build_hashtags, title_of
 
-QUESTIONS = ROOT / "data" / "questions.json"
 WORDS_PER_SECOND = 2.6   # reading pace, as in the fact reel
 THINK_SECONDS = 0.9      # after reading the question, to guess
 SLIDE = 0.5              # the answer's illustration swiping in

@@ -22,6 +22,8 @@
                         .image   illustration URL
                         .bg      sampled background color, "r, g, b"
                         .title / .title_case / .scene_name   of the fact's item
+    post.question     the cover's question, as lines of (text, highlighted) pieces; empty: a plain cover, with
+                      the title. The first fact is its answer, and the first subject its animal.
     handle            text shown on the cover and the last slide, e.g. "www.kidamame.com"
     app_name          e.g. "Kidamame Discovery"
     facts_count       total facts in the app, rounded, e.g. "400"
@@ -100,6 +102,11 @@
     text-shadow: 0 6px 30px rgba(0, 0, 0, .25);
   }
   .cover h1 span { display: inline-block; }
+  /* Cover with a question: the animal on top, the question under it, all lines at the same size. */
+  .cover .ask-img { position: absolute; left: 0; top: 0; width: 1080px; height: 900px; object-fit: cover; object-position: 50% 0; }
+  .cover h1.ask { font-size: 132px; line-height: .98; }
+  .cover h1.ask em { font-style: normal; color: var(--yellow); }
+  .cover .ask-row { margin-top: 26px; display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 46px; }
   .cover .sub { margin-top: 20px; font-weight: 800; font-size: 46px; color: var(--yellow); }
   .cover .swipe {
     margin-top: 44px; display: flex; justify-content: space-between; align-items: center;
