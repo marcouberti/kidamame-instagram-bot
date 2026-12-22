@@ -586,6 +586,26 @@
       "facebook_id": "1595010965766497",
       "facebook_permalink": "https://www.facebook.com/reel/1595010965766497",
       "facebook_story_id": "1548058883806552"
+    },
+    {
+      "slot": "2026-12-22T19:00",
+      "format": "animal",
+      "item_ids": [
+        "sonoran/harriss_hawk"
+      ],
+      "fact_ids": [
+        "sonoran/harriss_hawk/3",
+        "sonoran/harriss_hawk/1",
+        "sonoran/harriss_hawk/2"
+      ],
+      "cycle": 1,
+      "published_at": "2026-12-22T18:09:44+00:00",
+      "media_id": "17874115530678423",
+      "permalink": "https://www.instagram.com/p/DhQqimbmNzG/",
+      "instagram_story_id": "18039391031880194",
+      "facebook_id": "757871487405215_122190804176967988",
+      "facebook_permalink": "https://www.facebook.com/122189790002967988/posts/122190804176967988",
+      "facebook_story_id": "2723157491453430"
     }
   ]
 }
