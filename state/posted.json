@@ -566,6 +566,26 @@
       "facebook_id": "2617290288792621",
       "facebook_permalink": "https://www.facebook.com/reel/2617290288792621",
       "facebook_story_id": "1159063283579296"
+    },
+    {
+      "slot": "manual-20261222T153647",
+      "format": "question",
+      "item_ids": [
+        "savannah/ostrich"
+      ],
+      "fact_ids": [
+        "savannah/ostrich/2"
+      ],
+      "cycle": 1,
+      "published_at": "2026-12-22T15:37:57+00:00",
+      "audio": "music",
+      "song": "Forest Watchers_2.mp3",
+      "media_id": "18007974585031473",
+      "permalink": "https://www.instagram.com/reel/DhQZHl3gn5q/",
+      "instagram_story_id": "17884429569567213",
+      "facebook_id": "1595010965766497",
+      "facebook_permalink": "https://www.facebook.com/reel/1595010965766497",
+      "facebook_story_id": "1548058883806552"
     }
   ]
 }
