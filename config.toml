@@ -13,8 +13,9 @@ times = ["19:00"]
 #   question                 a reel: a question about one animal, then the answer (data/questions.json, in that order)
 #   promo                    the app teaser reel for parents (style and hook rotate)
 #   rush                     a reel: the fact reel with 7 animals, gently picking up the pace
-# While growing the audience: reels most days (they reach people who do not follow yet), carousels in between.
-week = { mon = "question", tue = "animal", wed = "question", thu = "mix", fri = "rush", sat = "habitat", sun = "promo" }
+# One format for the animal reels (question), on trial until about 20 January 2027, to see if it does better
+# than the older reel and rush; those are still there, by hand or by naming them here.
+week = { mon = "question", tue = "animal", wed = "question", thu = "mix", fri = "question", sat = "habitat", sun = "promo" }
 # If GitHub runs late, a slot can still be published up to this many hours after its time.
 max_delay_hours = 4
 
@@ -22,17 +23,11 @@ max_delay_hours = 4
 # place. The bot is started on the hour: use round times. A promo can have its own style and hook (written
 # like [promo] hooks). Past dates do nothing: delete them whenever you like.
 [schedule.dates]
-# Christmas holidays 2026: a second reel every other day, and promos with a holiday line.
-"2026-12-23T13:00" = "reel"
+# Christmas holidays 2026: promos with a holiday line.
 "2026-12-25T13:00" = { kind = "promo", style = "app_tablet", hook = "New tablet | under the tree? | Start *calm*." }
-"2026-12-27T13:00" = "reel"
 "2026-12-27T19:00" = { kind = "promo", style = "app_phone", hook = "School's out. | Keep them *curious*." }
-"2026-12-29T13:00" = "reel"
 "2026-12-31T13:00" = { kind = "promo", style = "app_tablet", hook = "New year, | *calmer* | screen time." }
-"2027-01-02T13:00" = "reel"
 "2027-01-03T19:00" = { kind = "promo", style = "app_phone", hook = "Driving home from grandma's? | It works *offline*." }
-"2027-01-04T13:00" = "reel"
-"2027-01-06T13:00" = "reel"
 
 [content]
 # Language of slides and caption (en, it, fr, de, es, pt).

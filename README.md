@@ -27,7 +27,7 @@ tools/export_facts.py        exports the facts from the Unity project
 
    | Mon | Tue | Wed | Thu | Fri | Sat | Sun |
    |---|---|---|---|---|---|---|
-   | question reel | animal carousel | question reel | mix carousel | rush reel | habitat carousel | promo reel |
+   | question reel | animal carousel | question reel | mix carousel | question reel | habitat carousel | promo reel |
 
 2. Carousels come in three formats (with `carousel` in the calendar the format is random, weighted by `[formats]`):
    - **animal**: one animal with 3 of its facts.
