@@ -623,6 +623,26 @@
       "facebook_id": "1525963459396041",
       "facebook_permalink": "https://www.facebook.com/reel/1525963459396041",
       "facebook_story_id": "1860640278519538"
+    },
+    {
+      "slot": "manual-20261223T131915",
+      "format": "question",
+      "item_ids": [
+        "amazon/sloth"
+      ],
+      "fact_ids": [
+        "amazon/sloth/2"
+      ],
+      "cycle": 1,
+      "published_at": "2026-12-23T13:20:07+00:00",
+      "audio": "music",
+      "song": "home_theme.mp3",
+      "media_id": "18150929635605777",
+      "permalink": "https://www.instagram.com/reel/DhSuPclR1lH/",
+      "instagram_story_id": "18105423698692532",
+      "facebook_id": "4431874053732174",
+      "facebook_permalink": "https://www.facebook.com/reel/4431874053732174",
+      "facebook_story_id": "1219333360672790"
     }
   ]
 }
