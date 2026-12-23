@@ -606,6 +606,23 @@
       "facebook_id": "757871487405215_122190804176967988",
       "facebook_permalink": "https://www.facebook.com/122189790002967988/posts/122190804176967988",
       "facebook_story_id": "2723157491453430"
+    },
+    {
+      "slot": "manual-20261223T095730",
+      "format": "question",
+      "item_ids": [
+        "artic/greenland_shark"
+      ],
+      "fact_ids": [
+        "artic/greenland_shark/1"
+      ],
+      "cycle": 1,
+      "published_at": "2026-12-23T09:58:32+00:00",
+      "audio": "music",
+      "song": "home_theme.mp3",
+      "facebook_id": "1525963459396041",
+      "facebook_permalink": "https://www.facebook.com/reel/1525963459396041",
+      "facebook_story_id": "1860640278519538"
     }
   ]
 }
