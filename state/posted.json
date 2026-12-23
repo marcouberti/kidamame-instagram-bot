@@ -643,6 +643,26 @@
       "facebook_id": "4431874053732174",
       "facebook_permalink": "https://www.facebook.com/reel/4431874053732174",
       "facebook_story_id": "1219333360672790"
+    },
+    {
+      "slot": "2026-12-23T19:00",
+      "format": "question",
+      "item_ids": [
+        "australia/glowing_scorpion"
+      ],
+      "fact_ids": [
+        "australia/glowing_scorpion/1"
+      ],
+      "cycle": 1,
+      "published_at": "2026-12-23T18:26:24+00:00",
+      "audio": "music",
+      "song": "Forest Whispers.mp3",
+      "media_id": "18177467059419751",
+      "permalink": "https://www.instagram.com/reel/DhTRMMlhU8P/",
+      "instagram_story_id": "17966328018256230",
+      "facebook_id": "1520086500259999",
+      "facebook_permalink": "https://www.facebook.com/reel/1520086500259999",
+      "facebook_story_id": "1988046055512434"
     }
   ]
 }
