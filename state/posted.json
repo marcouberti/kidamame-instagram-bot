@@ -663,6 +663,28 @@
       "facebook_id": "1520086500259999",
       "facebook_permalink": "https://www.facebook.com/reel/1520086500259999",
       "facebook_story_id": "1988046055512434"
+    },
+    {
+      "slot": "2026-12-24T19:00",
+      "format": "mix",
+      "item_ids": [
+        "savannah/pangolin",
+        "sonoran/gila_monster",
+        "alps/hare"
+      ],
+      "fact_ids": [
+        "savannah/pangolin/3",
+        "sonoran/gila_monster/2",
+        "alps/hare/1"
+      ],
+      "cycle": 1,
+      "published_at": "2026-12-24T18:02:33+00:00",
+      "media_id": "18000516141080355",
+      "permalink": "https://www.instagram.com/p/DhVzTO6j5jj/",
+      "instagram_story_id": "18124783559076737",
+      "facebook_id": "757871487405215_122191038452967988",
+      "facebook_permalink": "https://www.facebook.com/122189790002967988/posts/122191038452967988",
+      "facebook_story_id": "1474463479089962"
     }
   ]
 }
