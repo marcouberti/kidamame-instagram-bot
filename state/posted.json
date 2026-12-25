@@ -703,6 +703,26 @@
       "facebook_id": "1229349549577708",
       "facebook_permalink": "https://www.facebook.com/reel/1229349549577708",
       "facebook_story_id": "1169100882382464"
+    },
+    {
+      "slot": "2026-12-25T19:00",
+      "format": "question",
+      "item_ids": [
+        "savannah/crocodile"
+      ],
+      "fact_ids": [
+        "savannah/crocodile/2"
+      ],
+      "cycle": 1,
+      "published_at": "2026-12-25T18:02:34+00:00",
+      "audio": "music",
+      "song": "Forest Whispers.mp3",
+      "media_id": "18174841792416368",
+      "permalink": "https://www.instagram.com/reel/DhYYDbrynyr/",
+      "instagram_story_id": "18121811252143031",
+      "facebook_id": "1135995459406477",
+      "facebook_permalink": "https://www.facebook.com/reel/1135995459406477",
+      "facebook_story_id": "1936473514463960"
     }
   ]
 }
