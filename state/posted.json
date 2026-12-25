@@ -685,6 +685,24 @@
       "facebook_id": "757871487405215_122191038452967988",
       "facebook_permalink": "https://www.facebook.com/122189790002967988/posts/122191038452967988",
       "facebook_story_id": "1474463479089962"
+    },
+    {
+      "slot": "2026-12-25T13:00",
+      "format": "promo",
+      "item_ids": [],
+      "fact_ids": [],
+      "cycle": 1,
+      "published_at": "2026-12-25T12:02:46+00:00",
+      "style": "app_tablet",
+      "hook": "New tablet | under the tree? | Start *calm*.",
+      "audio": "music",
+      "song": "Forest Whispers.mp3",
+      "media_id": "18484888003140414",
+      "permalink": "https://www.instagram.com/reel/DhXu5hdg-ZZ/",
+      "instagram_story_id": "18068701421553353",
+      "facebook_id": "1229349549577708",
+      "facebook_permalink": "https://www.facebook.com/reel/1229349549577708",
+      "facebook_story_id": "1169100882382464"
     }
   ]
 }
