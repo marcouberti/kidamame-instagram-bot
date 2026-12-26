@@ -723,6 +723,28 @@
       "facebook_id": "1135995459406477",
       "facebook_permalink": "https://www.facebook.com/reel/1135995459406477",
       "facebook_story_id": "1936473514463960"
+    },
+    {
+      "slot": "2026-12-26T19:00",
+      "format": "habitat",
+      "item_ids": [
+        "artic/orca",
+        "artic/snowy_owl",
+        "artic/arctic_fox"
+      ],
+      "fact_ids": [
+        "artic/orca/1",
+        "artic/snowy_owl/2",
+        "artic/arctic_fox/3"
+      ],
+      "cycle": 1,
+      "published_at": "2026-12-26T19:02:19+00:00",
+      "media_id": "18664627696014219",
+      "permalink": "https://www.instagram.com/p/DhbDugaj9EH/",
+      "instagram_story_id": "18224452291348376",
+      "facebook_id": "757871487405215_122191328612967988",
+      "facebook_permalink": "https://www.facebook.com/122189790002967988/posts/122191328612967988",
+      "facebook_story_id": "3318731811652143"
     }
   ]
 }
