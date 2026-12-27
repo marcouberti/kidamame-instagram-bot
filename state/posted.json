@@ -745,6 +745,24 @@
       "facebook_id": "757871487405215_122191328612967988",
       "facebook_permalink": "https://www.facebook.com/122189790002967988/posts/122191328612967988",
       "facebook_story_id": "3318731811652143"
+    },
+    {
+      "slot": "2026-12-27T19:00",
+      "format": "promo",
+      "item_ids": [],
+      "fact_ids": [],
+      "cycle": 1,
+      "published_at": "2026-12-27T18:02:56+00:00",
+      "style": "app_phone",
+      "hook": "School's out. | Keep them *curious*.",
+      "audio": "music",
+      "song": "Forest Whispers.mp3",
+      "media_id": "18478484623190617",
+      "permalink": "https://www.instagram.com/reel/DhdhsHVMT-y/",
+      "instagram_story_id": "18053552765821133",
+      "facebook_id": "3363446350523043",
+      "facebook_permalink": "https://www.facebook.com/reel/3363446350523043",
+      "facebook_story_id": "1718163086363712"
     }
   ]
 }
