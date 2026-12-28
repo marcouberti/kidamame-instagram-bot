@@ -763,6 +763,26 @@
       "facebook_id": "3363446350523043",
       "facebook_permalink": "https://www.facebook.com/reel/3363446350523043",
       "facebook_story_id": "1718163086363712"
+    },
+    {
+      "slot": "2026-12-28T19:00",
+      "format": "question",
+      "item_ids": [
+        "artic/polar_bear"
+      ],
+      "fact_ids": [
+        "artic/polar_bear/1"
+      ],
+      "cycle": 1,
+      "published_at": "2026-12-28T18:02:20+00:00",
+      "audio": "music",
+      "song": "Forest Watchers.mp3",
+      "media_id": "18046464923848007",
+      "permalink": "https://www.instagram.com/reel/DhgGbVxun0W/",
+      "instagram_story_id": "18020249693987227",
+      "facebook_id": "1188784750227280",
+      "facebook_permalink": "https://www.facebook.com/reel/1188784750227280",
+      "facebook_story_id": "1794513208278509"
     }
   ]
 }
