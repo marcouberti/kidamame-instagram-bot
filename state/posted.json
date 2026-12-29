@@ -783,6 +783,26 @@
       "facebook_id": "1188784750227280",
       "facebook_permalink": "https://www.facebook.com/reel/1188784750227280",
       "facebook_story_id": "1794513208278509"
+    },
+    {
+      "slot": "2026-12-29T19:00",
+      "format": "animal",
+      "item_ids": [
+        "alps/ibex"
+      ],
+      "fact_ids": [
+        "alps/ibex/2",
+        "alps/ibex/1",
+        "alps/ibex/3"
+      ],
+      "cycle": 1,
+      "published_at": "2026-12-29T18:01:44+00:00",
+      "media_id": "17904524100502672",
+      "permalink": "https://www.instagram.com/p/DhirLRfjZbT/",
+      "instagram_story_id": "18119307851173619",
+      "facebook_id": "757871487405215_122191692248967988",
+      "facebook_permalink": "https://www.facebook.com/122189790002967988/posts/122191692248967988",
+      "facebook_story_id": "1837062724193579"
     }
   ]
 }
