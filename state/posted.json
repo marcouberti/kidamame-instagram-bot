@@ -823,6 +823,24 @@
       "facebook_id": "3811145175703752",
       "facebook_permalink": "https://www.facebook.com/reel/3811145175703752",
       "facebook_story_id": "1530555275640450"
+    },
+    {
+      "slot": "2026-12-31T13:00",
+      "format": "promo",
+      "item_ids": [],
+      "fact_ids": [],
+      "cycle": 1,
+      "published_at": "2026-12-31T12:03:07+00:00",
+      "style": "app_tablet",
+      "hook": "New year, | *calmer* | screen time.",
+      "audio": "music",
+      "song": "Forest Watchers.mp3",
+      "media_id": "18115642499363438",
+      "permalink": "https://www.instagram.com/reel/DhnLsTQh-WY/",
+      "instagram_story_id": "17920094541281770",
+      "facebook_id": "2286432125272761",
+      "facebook_permalink": "https://www.facebook.com/reel/2286432125272761",
+      "facebook_story_id": "2992691701117235"
     }
   ]
 }
