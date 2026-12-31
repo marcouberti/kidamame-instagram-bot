@@ -841,6 +841,28 @@
       "facebook_id": "2286432125272761",
       "facebook_permalink": "https://www.facebook.com/reel/2286432125272761",
       "facebook_story_id": "2992691701117235"
+    },
+    {
+      "slot": "2026-12-31T19:00",
+      "format": "mix",
+      "item_ids": [
+        "savannah/cheetah",
+        "sonoran/rattlesnake",
+        "alps/wolf"
+      ],
+      "fact_ids": [
+        "savannah/cheetah/2",
+        "sonoran/rattlesnake/2",
+        "alps/wolf/2"
+      ],
+      "cycle": 1,
+      "published_at": "2026-12-31T18:01:47+00:00",
+      "media_id": "18022176257749710",
+      "permalink": "https://www.instagram.com/p/Dhn0xdeCSWP/",
+      "instagram_story_id": "17997170282860821",
+      "facebook_id": "757871487405215_122191938374967988",
+      "facebook_permalink": "https://www.facebook.com/122189790002967988/posts/122191938374967988",
+      "facebook_story_id": "1746558057176125"
     }
   ]
 }
